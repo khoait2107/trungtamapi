@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title if title else "Hệ thống quản lý" }}</title>
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        @font-face {
+            font-family: 'UTM-Avo';
+            src: url('/static/fonts/UTM-Avo.ttf') format('truetype');
+        }
+
+        body {
+            font-family: "UTM-Avo", sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+        }
+
+        /* ===== SIDEBAR GỐC ===== */
+        .sidebar {
+            width: 260px;
+            background: #1f1f1f;
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+            color: #eee;
+            padding-top: 15px;
+        }
+
+        .sidebar .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #f1f1f1;
+            text-decoration: none;
+        }
+
+        .sidebar .menu-item:hover {
+            background: #2a2d32;
+        }
+
+        .menu-title-group {
+            padding: 10px 20px;
+            font-size: 13px;
+            text-transform: uppercase;
+            opacity: .6;
+        }
+        /* ===== SUBMENU STYLE FIX ===== */
+        .submenu {
+            background: #2a2d32;
+            overflow: hidden;
+            height: 0;
+            transition: height .3s ease;
+        }
+
+        .submenu.show {
+            height: auto; /* dùng cho trang load */
+        }
+
+        .submenu a {
+            display: flex;
+            align-items: center;
+            padding: 10px 35px;
+            color: #dcdde1;
+            font-size: 14px;
+            text-decoration: none;
+            gap: 8px;
+        }
+
+        .submenu a:hover {
+            background: #3a3d42;
+            color: white;
+        }
+
+        .submenu a i {
+            width: 18px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+
+        /* KHÔNG định nghĩa .submenu ở đây
+           (đã có trong sidebar.html với hiệu ứng height) */
+
+        /* ===== CONTENT & TOPBAR GỐC ===== */
+        .content {
+            position: relative;
+            margin-left: 260px;
+            padding: 25px;
+            width: calc(100% - 260px);  /* tránh khoảng trống */
+        }
+
+        .topbar {
+            height: 60px;
+            margin-left: 260px;
+            width: calc(100% - 260px);
+            background: #0d6efd;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                left: -260px;
+                transition: 0.3s;
+            }
+
+            .sidebar.active {
+                left: 0;
+            }
+
+            .content,
+            .topbar {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+
+        /* ===== HIỆU ỨNG NÂNG CAO (FADE + BLUR + LOADING) ===== */
+
+        /* Hiệu ứng cho vùng nội dung */
+        #pageWrap {
+    opacity: 0;
+    transition: opacity .35s ease;
+}
+
+#pageWrap.show {
+    opacity: 1;
+}
+
+
+        /* Overlay loading */
+       #loadingOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.75); /* nhẹ nhàng */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+}
+
+
+        #loadingOverlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid #ddd;
+            border-top-color: #0d6efd;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        /* ===== STYLE 1 — PREMIUM LIGHT UPGRADE ===== */
+
+/* Menu cha */
+.sidebar .menu-item {
+    padding: 12px 20px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #f1f1f1;
+    font-size: 15px;
+    transition: background .25s ease, color .25s ease;
+}
+
+.sidebar .menu-item:hover {
+    background: #2f3238;
+}
+
+/* Icon trong menu cha */
+.sidebar .menu-item i:first-child {
+    width: 20px;
+    text-align: center;
+}
+
+/* Icon mũi tên */
+.sidebar .menu-item .arrow {
+    transition: transform .25s ease;
+}
+
+.sidebar .menu-item.open .arrow {
+    transform: rotate(180deg);
+}
+
+/* Menu đang active */
+.sidebar .menu-item.active {
+    background: #0d6efd;
+    color: #fff !important;
+    font-weight: 600;
+    border-left: 4px solid #70a8ff;
+}
+
+/* ===== SUBMENU ===== */
+.submenu {
+    background: #2a2d32;
+    overflow: hidden;
+    height: 0;
+    transition: height .3s ease;
+    border-left: 2px solid #4b4e53;
+    border-radius: 4px;
+}
+
+.submenu.show {
+    height: auto;
+}
+
+/* Item submenu */
+.submenu a {
+    display: flex;
+    align-items: center;
+    padding: 10px 40px;
+    color: #dcdde1;
+    font-size: 14px;
+    text-decoration: none;
+    gap: 10px;
+    transition: background .25s ease, padding-left .25s ease;
+}
+
+.submenu a:hover {
+    background: #3b3f45;
+    color: #fff;
+    padding-left: 48px;
+}
+
+/* Icon submenu */
+.submenu a i {
+    width: 18px;
+    text-align: center;
+}
+
+/* Active trong submenu */
+.submenu a.active {
+    background: #0d6efd;
+    color: white !important;
+    border-left: 3px solid #c4dcff;
+}
+
+/* -------------- SIDEBAR MINI MODE -------------- */
+
+.sidebar {
+    width: 260px;
+    transition: width .25s ease;
+}
+
+.sidebar.mini {
+    width: 70px !important;
+}
+
+/* Ẩn text khi mini */
+.sidebar.mini .menu-item span,
+.sidebar.mini .menu-title-group,
+.sidebar.mini .submenu a {
+    display: none;
+}
+
+/* Icon căn giữa khi mini */
+.sidebar.mini .menu-item i:first-child {
+    margin-right: 0 !important;
+    width: 100%;
+    text-align: center;
+}
+
+/* Submenu mini: hover mới mở */
+.sidebar.mini .submenu {
+    position: absolute;
+    left: 70px;
+    top: 0;
+    background: #2a2d32;
+    border-radius: 6px;
+    padding: 10px 0;
+    min-width: 200px;
+    display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.sidebar.mini .menu-item:hover + .submenu,
+.sidebar.mini .submenu:hover {
+    display: block; /* Hover mới hiện submenu */
+}
+
+/* Khi mini, chevron ẩn đi */
+.sidebar.mini .menu-item i.fa-chevron-down {
+    display: none;
+}
+
+/* Nút toggle */
+.sidebar-toggle-btn {
+    cursor: pointer;
+    padding: 10px;
+    margin-right: 15px;
+    font-size: 20px;
+    color: white;
+}
+
+.sidebar-toggle-btn:hover {
+    opacity: 0.7;
+}
+/* ===== ACTIVE LINE FOR SIDEBAR ===== */
+
+/* Menu cha active line */
+.sidebar .menu-item.active {
+    position: relative;
+    background: #0d6efd;
+    color: #fff !important;
+}
+
+.sidebar .menu-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4px;
+    height: 100%;
+    background: #ffffff;
+    border-radius: 0 4px 4px 0;
+}
+
+/* Submenu active line */
+.submenu a.active {
+    position: relative;
+    background: #0d6efd !important;
+    color: #fff !important;
+    padding-left: 48px;
+}
+
+.submenu a.active::before {
+    content: "";
+    position: absolute;
+    left: 25px;
+    top: 0;
+    width: 3px;
+    height: 100%;
+    background: #ffffff;
+    border-radius: 0 4px 4px 0;
+}
+/* ===== SUBMENU SLIDE + FADE EFFECT ===== */
+
+.submenu {
+    background: #2a2d32;
+    overflow: hidden;
+    height: 0;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+        height .25s ease,
+        opacity .25s ease,
+        transform .25s ease;
+}
+
+/* Khi submenu SHOW (mở) */
+.submenu.show {
+    opacity: 1;
+    transform: translateY(0);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+}
+/* ===== ICON MICRO-ANIMATION — MENU CHA ===== */
+
+.sidebar .menu-item i:first-child {
+    transition:
+        transform .18s ease,
+        color .18s ease,
+        margin-left .18s ease;
+}
+
+.sidebar .menu-item:hover i:first-child {
+    transform: scale(1.1);
+    margin-left: 2px;
+    color: #70afff;
+}
+/* ===== ICON MICRO-ANIMATION — SUBMENU ===== */
+
+.submenu a i {
+    transition:
+        transform .18s ease,
+        color .18s ease,
+        margin-left .18s ease;
+}
+
+.submenu a:hover i {
+    transform: scale(1.12);
+    margin-left: 4px;
+    color: #9bc7ff;
+}
+.submenu a.active i,
+.sidebar .menu-item.active i:first-child {
+    color: #ffffff !important;
+    transform: scale(1.1);
+}
+
+
+    </style>
+</head>
+
+<body>
+
+    {% include 'sidebar.html' %}
+    {% include 'topbar.html' %}
+
+    <!-- Overlay loading -->
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Bọc nội dung để áp hiệu ứng -->
+    <div id="pageWrap" class="content">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const page = document.getElementById("pageWrap");
+            const loading = document.getElementById("loadingOverlay");
+
+            // Trang load xong -> fade-in + bỏ blur
+            setTimeout(() => {
+                page.classList.add("show");
+            }, 50);
+
+            // Click link nội bộ -> fade-out + hiện loading
+            document.querySelectorAll("a[href]").forEach(a => {
+                a.addEventListener("click", function (e) {
+                    const url = this.getAttribute("href");
+
+                    // Bỏ qua link ngoài domain hoặc mở tab mới
+                    if (!url || !url.startsWith("/") || this.target === "_blank") return;
+
+                    e.preventDefault();
+
+                    loading.classList.add("show");
+                    page.classList.remove("show");
+
+                    setTimeout(() => {
+                        window.location.href = url;
+                    }, 300);
+                });
+            });
+        });
+        document.addEventListener("DOMContentLoaded", () => {
+    // giữ submenu mở khi page load (nếu có class show)
+    document.querySelectorAll(".submenu.show").forEach(sub => {
+        sub.style.height = "auto";
+    });
+});
+
+function toggleMenu(name) {
+    const submenu = document.getElementById("submenu-" + name);
+    const parent = submenu.previousElementSibling;
+
+    parent.classList.toggle("open");
+
+    // Nếu đang mở → đóng
+    if (submenu.classList.contains("show")) {
+
+        submenu.style.height = submenu.scrollHeight + "px";
+
+        requestAnimationFrame(() => {
+            submenu.style.height = "0px";
+            submenu.style.opacity = "0";
+            submenu.style.transform = "translateY(-6px)";
+        });
+
+        submenu.classList.remove("show");
+        return;
+    }
+
+    // Nếu đang đóng → mở
+    submenu.style.height = submenu.scrollHeight + "px";
+    submenu.style.opacity = "1";
+    submenu.style.transform = "translateY(0)";
+    submenu.classList.add("show");
+
+    submenu.addEventListener("transitionend", function handler() {
+        if (submenu.classList.contains("show")) {
+            submenu.style.height = "auto";
+        }
+        submenu.removeEventListener("transitionend", handler);
+    });
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const sidebar = document.getElementById("sidebar");
+    const toggleBtn = document.getElementById("sidebarToggle");
+
+    toggleBtn.addEventListener("click", () => {
+        sidebar.classList.toggle("mini");
+    });
+
+});
+
+    </script>
+
+</body>
+</html>

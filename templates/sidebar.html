@@ -1,0 +1,272 @@
+<style>
+    /* Hiệu ứng trượt mượt */
+    .submenu {
+    overflow: hidden;
+    height: 0;
+    transition: height .3s ease;
+}
+
+.menu-item {
+    cursor: pointer;
+}
+
+</style>
+
+<div class="sidebar" id="sidebar">
+
+    <div class="menu-title-group">Dashboard</div>
+    <a class="menu-item {% if request.path == '/' %}active{% endif %}" href="/">
+        <span><i class="fa-solid fa-house"></i> Dashboard</span>
+    </a>
+
+    <!-- QUẢN LÝ HỌC VIÊN -->
+    <div class="menu-title-group">Quản lý học viên</div>
+    <div class="menu-item {% if '/hocvien' in request.path %}active{% endif %}" onclick="toggleMenu('hv')">
+        <span><i class="fa-solid fa-users"></i> Học viên</span>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+
+    <div id="submenu-hv"
+         class="submenu {% if '/hocvien' in request.path or '/hocvien-nghi' in request.path %}show{% endif %}">
+        <a href="/hocvien/danhsach"
+           class="{% if request.path == '/hocvien/danhsach' %}active{% endif %}">
+            <i class="fa-solid fa-list"></i> Danh sách học viên
+        </a>
+
+        <a href="/hocvien/them"
+           class="{% if request.path == '/hocvien/them' %}active{% endif %}">
+            <i class="fa-solid fa-user-plus"></i> Thêm học viên
+        </a>
+
+        <a href="/hocvien/xep-lop"
+           class="{% if '/hocvien/xep-lop' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-user-check"></i> Học viên chưa xếp lớp
+        </a>
+
+        <a href="/hocvien-nghi"
+           class="{% if '/hocvien-nghi' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-bed"></i> Học viên nghỉ dài hạn
+        </a>
+    </div>
+
+    <!-- QUẢN LÝ LỚP -->
+    <div class="menu-title-group">Quản lý lớp học</div>
+    <div class="menu-item {% if '/lop' in request.path %}active{% endif %}" onclick="toggleMenu('lop')">
+        <span><i class="fa-solid fa-layer-group"></i> Lớp học</span>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+
+    <div id="submenu-lop"
+         class="submenu {% if '/lop' in request.path %}show{% endif %}">
+        <a href="/lop"
+           class="{% if request.path == '/lop' %}active{% endif %}">
+            <i class="fa-solid fa-list"></i> Danh sách lớp
+        </a>
+
+        <a href="/lop/tao"
+           class="{% if '/lop/tao' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-plus"></i> Tạo lớp mới
+        </a>
+
+        <a href="/lop/hocvien"
+           class="{% if '/lop/hocvien' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-users-line"></i> Học viên trong lớp
+        </a>
+
+        <a href="/lop/thaygiaovien"
+           class="{% if '/lop/thaygiaovien' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-repeat"></i> Thay giáo viên
+        </a>
+    </div>
+
+    <!-- GIÁO VIÊN -->
+    <div class="menu-title-group">Quản lý giáo viên</div>
+    <div class="menu-item {% if '/giaovien' in request.path %}active{% endif %}" onclick="toggleMenu('gv')">
+        <span><i class="fa-solid fa-chalkboard-user"></i> Giáo viên</span>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+
+    <div id="submenu-gv"
+         class="submenu {% if '/giaovien' in request.path %}show{% endif %}">
+        <a href="/giaovien"
+           class="{% if request.path == '/giaovien' %}active{% endif %}">
+            <i class="fa-solid fa-user-tie"></i> Danh sách giáo viên
+        </a>
+
+        <a href="/giaovien/lichday"
+           class="{% if '/giaovien/lichday' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-calendar-days"></i> Lịch dạy
+        </a>
+
+        <a href="/giaovien/thayca"
+           class="{% if '/giaovien/thayca' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-arrows-rotate"></i> Lịch thay ca
+        </a>
+    </div>
+
+    <!-- ĐIỂM DANH -->
+    <div class="menu-title-group">Điểm danh & Buổi học</div>
+    <div class="menu-item 
+    {% if '/buoi-hoc' in request.path 
+       or '/quan-ly-diem-danh' in request.path 
+       or '/diem-danh' in request.path %}
+        open active
+    {% endif %}"
+    onclick="toggleMenu('dd')">
+
+        <span><i class="fa-solid fa-calendar-check"></i> Điểm danh</span>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+
+   <div id="submenu-dd"
+     class="submenu
+     {% if '/buoi-hoc' in request.path
+        or '/quan-ly-diem-danh' in request.path
+        or '/diem-danh' in request.path %}
+        show
+     {% endif %}">
+
+        <a href="/buoi-hoc/tao"
+        class="{% if '/buoi-hoc/tao' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-calendar-plus"></i> Tạo buổi học
+        </a>
+
+
+        <a href="/quan-ly-diem-danh"
+           class="{% if '/quan-ly-diem-danh' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-list-check"></i> Quản lý buổi điểm danh
+        </a>
+
+        <a href="/diem-danh/tong-hop"
+           class="{% if '/diem-danh/tong-hop' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-check-circle"></i> Xem điểm danh
+        </a>
+    </div>
+
+    <!-- HỌC PHÍ -->
+    <div class="menu-title-group">Quản lý học phí</div>
+    <div class="menu-item {% if '/hocphi' in request.path %}active{% endif %}" onclick="toggleMenu('hp')">
+        <span><i class="fa-solid fa-money-bill"></i> Học phí</span>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+
+    <div id="submenu-hp"
+         class="submenu {% if '/hocphi' in request.path %}show{% endif %}">
+        <a href="/hocphi/dong"
+           class="{% if '/hocphi/dong' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-cash-register"></i> Đóng học phí
+        </a>
+
+        <a href="/hocphi/lichsu"
+           class="{% if '/hocphi/lichsu' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử học phí
+        </a>
+
+        <a href="/hocphi/banggia"
+           class="{% if '/hocphi/banggia' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-table"></i> Bảng giá học phí
+        </a>
+
+        <a href="/hocphi/chuyenlop"
+           class="{% if '/hocphi/chuyenlop' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-right-left"></i> Tính học phí chuyển lớp
+        </a>
+    </div>
+
+    <!-- BÁO CÁO -->
+    <div class="menu-title-group">Báo cáo</div>
+    <div class="menu-item {% if '/baocao' in request.path %}active{% endif %}" onclick="toggleMenu('bc')">
+        <span><i class="fa-solid fa-chart-line"></i> Thống kê</span>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+
+    <div id="submenu-bc"
+         class="submenu {% if '/baocao' in request.path %}show{% endif %}">
+        <a href="/baocao/chuyencan"
+           class="{% if '/baocao/chuyencan' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-user-check"></i> Chuyên cần
+        </a>
+
+        <a href="/baocao/doanhthu"
+           class="{% if '/baocao/doanhthu' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-dollar"></i> Doanh thu
+        </a>
+
+        <a href="/baocao/hocvien"
+           class="{% if '/baocao/hocvien' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-user-graduate"></i> Tình trạng học viên
+        </a>
+    </div>
+
+    <!-- CÀI ĐẶT -->
+    <div class="menu-title-group">Cài đặt hệ thống</div>
+    <div class="menu-item {% if '/caidat' in request.path %}active{% endif %}" onclick="toggleMenu('sys')">
+        <span><i class="fa-solid fa-gear"></i> Cài đặt</span>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+
+    <div id="submenu-sys"
+         class="submenu {% if '/caidat' in request.path %}show{% endif %}">
+        <a href="/caidat/capdo"
+           class="{% if '/caidat/capdo' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-level-up"></i> Cấp độ
+        </a>
+
+        <a href="/caidat/cahoc"
+           class="{% if '/caidat/cahoc' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-clock"></i> Ca học chuẩn
+        </a>
+
+        <a href="/caidat/phonghoc"
+           class="{% if '/caidat/phonghoc' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-door-closed"></i> Phòng học
+        </a>
+
+        <a href="/caidat/cosolamviec"
+           class="{% if '/caidat/cosolamviec' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-building"></i> Cơ sở
+        </a>
+
+        <a href="/caidat/nguoidung"
+           class="{% if '/caidat/nguoidung' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-users-gear"></i> Người dùng & phân quyền
+        </a>
+    </div>
+
+</div>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".submenu.show").forEach(sub => {
+        sub.style.height = "auto";
+    });
+});
+
+// 👉 Sau đó mới là toggleMenu
+function toggleMenu(name) {
+    const submenu = document.getElementById("submenu-" + name);
+
+    // Nếu đang mở → đóng
+    if (submenu.style.height && submenu.style.height !== "0px") {
+        submenu.style.height = submenu.scrollHeight + "px";
+        requestAnimationFrame(() => {
+            submenu.style.height = "0px";
+        });
+        submenu.classList.remove("show");
+        return;
+    }
+
+    // Nếu đang đóng → mở
+    submenu.style.height = submenu.scrollHeight + "px";
+    submenu.classList.add("show");
+
+    submenu.addEventListener("transitionend", function handler() {
+        submenu.style.height = "auto";
+        submenu.removeEventListener("transitionend", handler);
+    });
+}
+
+</script>
+
+

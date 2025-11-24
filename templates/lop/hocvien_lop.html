@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<style>
+    thead th {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+</style>
+<div class="container mt-4">
+   <a href="/lop/{{ lop_id }}/them-hocvien" class="btn btn-success mb-3">
+        ➕ Thêm học viên vào lớp
+        </a>
+    <h3 class="text-primary mb-3">
+    <i class="fa-solid fa-users"></i>
+    Học viên trong lớp 
+    ( {{ lop.Thu }} {{ lop.GioBatDau }}→{{ lop.GioKetThuc }} - {{ lop.MaGV }} - {{ lop.MaCD }} )
+</h3>
+
+   
+
+    <table class="table table-bordered table-hover">
+        <thead class="table-warning">
+            <tr>
+                <th>Mã HV</th>
+                <th>Họ tên</th>
+                <th>Giới tính</th>
+                <th>Điện thoại</th>
+                <th>Ngày vào học</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for hv in ds %}
+            <tr>
+                <td>{{ hv.HV_ID }}</td>
+                <td>{{ hv.HoTen }}</td>
+                <td>{{ hv.GioiTinh }}</td>
+                <td>{{ hv.DienThoai }}</td>
+                <td>{{ hv.NgayVaoHoc }}</td>
+                <td>{{ hv.TrangThai }}</td>
+                <td>
+    <a href="/lop/{{ lop_id }}/xoa-hocvien/{{ hv.HV_ID }}"
+       class="btn btn-danger btn-sm"
+       onclick="return confirm('Bạn chắc muốn xóa học viên này khỏi lớp?');">
+        Xóa
+    </a>
+</td>
+
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="text-center text-danger">
+                    Lớp này chưa có học viên nào đăng ký.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+{% endblock %}

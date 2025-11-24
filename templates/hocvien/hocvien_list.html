@@ -1,0 +1,221 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    thead th {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+</style>
+<div class="container-fluid px-4">
+
+    <h3 class="text-primary mb-4">
+        <i class="fa-solid fa-users"></i> Danh sách học viên
+    </h3>
+
+    <!-- Bộ lọc -->
+    <div class="card mb-3">
+        <div class="card-body row g-3">
+
+            <div class="col-md-4">
+                <input id="searchText" class="form-control" placeholder="Tìm theo tên / SĐT / lớp / giáo viên...">
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Bảng dữ liệu -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover" style="min-width: 1600px;">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã HV</th>
+                    <th>Họ tên</th>
+                    <th>Thông tin lớp</th>
+                    <th>Giảm giá</th>
+                    <th width="150">Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="hvTableBody"></tbody>
+        </table>
+
+        <nav>
+            <ul class="pagination justify-content-center" id="pagination"></ul>
+        </nav>
+    </div>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+// ===========================
+// 1. LOAD DỮ LIỆU TỪ API MỚI
+// ===========================
+let allData = [];
+let filteredData = [];
+let perPage = 20;
+let currentPage = 1;
+
+function loadData() {
+    $.getJSON("/api/hocvien/list-with-lop", function(res) {
+        if (res.status === "success") {
+
+            // CHỈ LẤY HỌC VIÊN ĐÃ XẾP LỚP
+            allData = res.data.filter(hv => hv.LOP_ID);
+
+            filteredData = allData;
+            renderTable();
+            renderPagination();
+        }
+    });
+}
+
+
+// ===========================
+// 2. HIỂN THỊ BẢNG
+// ===========================
+function renderTable() {
+    let start = (currentPage - 1) * perPage;
+    let end = start + perPage;
+    let pageData = filteredData.slice(start, end);
+
+    let rows = "";
+    pageData.forEach(hv => {
+
+        let thongTinLop = "Chưa xếp lớp";
+
+        if (hv.Thu) {
+            thongTinLop = `
+                <strong>Học thứ:</strong> ${hv.Thu}<br>
+                <strong>Giáo viên:</strong> ${hv.GiaoVien ?? ""}<br>
+                <strong>Giờ học:</strong> ${hv.GioBatDau} → ${hv.GioKetThuc}<br>
+                <strong>Số buổi/tuần:</strong> ${hv.BuoiTrongTuan}<br>
+                <strong>Cấp độ:</strong> ${hv.MaCD ?? 'Không rõ'}
+            `;
+        }
+
+        let buttonHtml = "";
+
+if (hv.LOP_ID) {
+    buttonHtml = `
+        <a href="/lop/chitiet/${hv.LOP_ID}/hocvien" class="btn btn-info btn-sm mt-2">
+            Xem học viên trong lớp
+        </a>
+    `;
+} else {
+    buttonHtml = `
+        <a href="/hocvien/${hv.HV_ID}/xep-lop" class="btn btn-success btn-sm mt-2">
+            Xếp lớp
+        </a>
+    `;
+}
+
+rows += `
+<tr>
+    <td>${hv.HV_ID}</td>
+    <td>${hv.HoTen}</td>
+    <td>
+        ${thongTinLop}
+        <div class="mt-2">${buttonHtml}</div>
+    </td>
+    <td>${hv.CheDoGiamGia ?? ""}</td>
+    <td>
+        <a href="/hocvien/chitiet/${hv.HV_ID}" class="btn btn-info btn-sm">Chi tiết</a>
+        <a href="/hocvien/sua/${hv.HV_ID}" class="btn btn-warning btn-sm">Sửa</a>
+    </td>
+</tr>
+`;
+    });
+
+    $("#hvTableBody").html(rows);
+}
+
+// ===========================
+// 3. PHÂN TRANG
+// ===========================
+function renderPagination() {
+    let totalPages = Math.ceil(filteredData.length / perPage);
+    let html = "";
+
+    if (totalPages <= 1) {
+        $("#pagination").html("");
+        return;
+    }
+
+    let start = Math.max(1, currentPage - 3);
+    let end = Math.min(totalPages, currentPage + 3);
+
+    html += `
+        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goPage(${currentPage - 1})">&laquo;</a>
+        </li>
+    `;
+
+    for (let i = start; i <= end; i++) {
+        html += `
+            <li class="page-item ${i === currentPage ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="goPage(${i})">${i}</a>
+            </li>
+        `;
+    }
+
+    html += `
+        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goPage(${currentPage + 1})">&raquo;</a>
+        </li>
+    `;
+
+    $("#pagination").html(html);
+}
+
+function goPage(p) {
+    currentPage = p;
+    renderTable();
+    renderPagination();
+}
+
+// ===========================
+// 4. TÌM KIẾM
+// ===========================
+function removeVietnamese(str) {
+    return str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D");
+}
+
+function applyFilter() {
+    let text = removeVietnamese($("#searchText").val().toLowerCase());
+
+    filteredData = allData.filter(hv => {
+        let hoTen        = removeVietnamese(hv.HoTen.toLowerCase());
+        let giaoVien     = removeVietnamese((hv.GiaoVien ?? "").toLowerCase());
+        let thu          = removeVietnamese((hv.Thu ?? "").toLowerCase());
+        let giamGia      = removeVietnamese((hv.CheDoGiamGia ?? "").toLowerCase());
+
+        let matchText =
+            hoTen.includes(text) ||
+            giaoVien.includes(text) ||
+            thu.includes(text) ||
+            giamGia.includes(text);
+
+        return matchText;
+    });
+
+    currentPage = 1;
+    renderTable();
+    renderPagination();
+}
+
+
+$("#searchText").on("input", applyFilter);
+
+// ===========================
+// 5. KHỞI TẠO
+// ===========================
+loadData();
+
+</script>
+
+{% endblock %}

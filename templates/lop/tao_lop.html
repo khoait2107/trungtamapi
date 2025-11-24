@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+
+{% block title %}
+Tạo lớp học mới
+{% endblock %}
+
+{% block content %}
+
+<h3 class="text-primary mb-4">
+    <i class="fa-solid fa-plus-circle"></i> Tạo lớp mới
+</h3>
+
+<form method="POST" action="/lop/tao">
+    <div class="row mb-3">
+
+       
+
+        <div class="col-md-4">
+            <label class="form-label">Cấp độ</label>
+            <select name="CAPDO_ID" class="form-control" required>
+                <option value="">-- Chọn cấp độ --</option>
+                {% for cd in ds_capdo %}
+                <option value="{{ cd.CAPDO_ID }}">{{ cd.MaCD }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Cơ sở</label>
+            <select name="COSO_ID" class="form-control" required>
+                <option value="">-- Chọn cơ sở --</option>
+                {% for cs in ds_coso %}
+                <option value="{{ cs.COSO_ID }}">{{ cs.TenCoSo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+    </div>
+
+    <div class="row mb-3">
+
+        <div class="col-md-4">
+            <label class="form-label">Ca học</label>
+            <select name="CA_ID" class="form-control" required>
+                <option value="">-- Chọn ca học --</option>
+                {% for ca in ds_ca %}
+                <option value="{{ ca.CA_ID }}">
+                    {{ ca.Thu }} ({{ ca.GioBatDau }} - {{ ca.GioKetThuc }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Giáo viên</label>
+            <select name="GV_ID" class="form-control" required>
+                {% for gv in ds_gv %}
+                <option value="{{ gv.GV_ID }}">
+                    {{ gv.MaGV }} - {{ gv.TenGV }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Ghi chú</label>
+            <input type="text" name="GhiChu" class="form-control">
+        </div>
+
+    </div>
+
+    <button type="submit" class="btn btn-primary">Tạo lớp</button>
+    <a href="/lop" class="btn btn-secondary">Quay lại</a>
+</form>
+
+{% endblock %}

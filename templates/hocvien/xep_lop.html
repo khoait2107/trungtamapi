@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h3 class="text-primary mb-4">
+        <i class="fa-solid fa-layer-group"></i>
+        Xếp lớp cho học viên: <span class="text-danger">{{ hv.HoTen }}</span>
+    </h3>
+
+    <!-- Thông tin học viên -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <p><strong>Mã HV:</strong> {{ hv.HV_ID }}</p>
+            <p><strong>Điện thoại:</strong> {{ hv.DienThoai }}</p>
+            <p><strong>Tình trạng:</strong> {{ hv.TinhTrang }}</p>
+        </div>
+    </div>
+
+    <!-- Form xếp lớp -->
+    <form method="POST">
+        
+        <div class="mb-3">
+            <label class="form-label">Chọn lớp để xếp</label>
+            <select class="form-control" name="lop_id" required>
+                <option value="">-- Chọn lớp --</option>
+
+                {% for lop in ds_lop %}
+                <option value="{{ lop.LOP_ID }}">
+                    {{ lop.Thu }} ({{ lop.GioBatDau }}→{{ lop.GioKetThuc }})
+                    - GV: {{ lop.MaGV }}
+                    - {{ lop.MaCD }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button class="btn btn-primary">Xếp lớp</button>
+        <a href="/hocvien" class="btn btn-secondary">Quay lại</a>
+
+    </form>
+
+</div>
+
+{% endblock %}

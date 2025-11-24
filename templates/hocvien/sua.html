@@ -1,0 +1,165 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<div class="container col-md-8 container-box">
+    <h3 class="mb-4 text-primary">
+        <i class="fa-solid fa-user-edit"></i> Sửa thông tin học viên
+    </h3>
+
+    <form id="formHocVien">
+
+        <input type="hidden" id="HV_ID">
+
+        <!-- Họ tên -->
+        <div class="mb-3">
+            <label class="form-label">Họ tên *</label>
+            <input type="text" class="form-control" name="HoTen" required>
+        </div>
+
+        <!-- Ngày sinh -->
+        <div class="mb-3">
+            <label class="form-label">Ngày sinh (dd/mm/yyyy)</label>
+            <input type="text" class="form-control" name="NgaySinh">
+        </div>
+
+        <!-- Giới tính -->
+        <div class="mb-3">
+            <label class="form-label">Giới tính</label>
+            <select class="form-select" name="GioiTinh">
+                <option value="">-- Chọn --</option>
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+            </select>
+        </div>
+
+        <!-- Điện thoại -->
+        <div class="mb-3">
+            <label class="form-label">Số điện thoại</label>
+            <input type="text" class="form-control" name="DienThoai">
+        </div>
+
+        <!-- Địa chỉ -->
+        <div class="mb-3">
+            <label class="form-label">Địa chỉ</label>
+            <textarea class="form-control" name="DiaChi" rows="2"></textarea>
+        </div>
+
+        <!-- Trường học -->
+        <div class="mb-3">
+            <label class="form-label">Trường học</label>
+            <input type="text" class="form-control" name="Truong">
+        </div>
+
+        <!-- Lớp chính quy -->
+        <div class="mb-3">
+            <label class="form-label">Lớp chính quy</label>
+            <input type="text" class="form-control" name="LopChinhQuy">
+        </div>
+
+        <!-- Cơ sở -->
+        <div class="mb-3">
+            <label class="form-label">Cơ sở</label>
+            <select class="form-select" name="CoSo">
+                <option value="">-- Chọn cơ sở --</option>
+                <option value="1">Cơ sở 1</option>
+                <option value="2">Cơ sở 2</option>
+                <option value="3">Cơ sở 3</option>
+            </select>
+        </div>
+
+        <!-- Ngày bắt đầu -->
+        <div class="mb-3">
+            <label class="form-label">Ngày bắt đầu học (dd/mm/yyyy)</label>
+            <input type="text" class="form-control" name="NgayBatDau">
+        </div>
+
+        <!-- Chế độ giảm giá -->
+        <div class="mb-3">
+            <label class="form-label">Chế độ giảm giá</label>
+            <select class="form-select" name="CheDoGiamGia">
+                <option value="">Không</option>
+                <option value="KM">Khuyến mãi</option>
+                <option value="ACB">Anh chị bạn</option>
+                <option value="DOT">Đóng theo đợt</option>
+            </select>
+        </div>
+
+        <!-- Tình trạng -->
+        <div class="mb-3">
+            <label class="form-label">Tình trạng học viên</label>
+            <select class="form-select" name="TinhTrang">
+                <option value="Đang học">Đang học</option>
+                <option value="Nghỉ tạm">Nghỉ tạm</option>
+                <option value="Nghỉ hẳn">Nghỉ hẳn</option>
+            </select>
+        </div>
+
+        <div class="mt-4 d-flex gap-3">
+            <button type="button" class="btn btn-success" id="btnSave">Lưu thay đổi</button>
+            <a href="/hocvien" class="btn btn-secondary">Quay lại danh sách</a>
+        </div>
+
+    </form>
+
+    <div id="status" class="mt-4"></div>
+</div>
+
+<style>
+    .container-box {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.07);
+    }
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+// Lấy HV_ID từ URL
+const HV_ID = window.location.pathname.split("/").pop();
+$("#HV_ID").val(HV_ID);
+
+// 1) Load dữ liệu học viên
+$.getJSON(`/api/hocvien/${HV_ID}`, function(res) {
+    if (res.status === "success") {
+        const hv = res.data;
+        for (let k in hv) {
+            $(`[name='${k}']`).val(hv[k]);
+        }
+    }
+});
+
+// 2) Lưu thay đổi
+$("#btnSave").click(function () {
+    let data = {};
+
+    $("#formHocVien").serializeArray().forEach(i => {
+        data[i.name] = i.value;
+    });
+
+    $.ajax({
+        url: `/api/hocvien/update/${HV_ID}`,
+        type: "POST",
+        contentType: "application/json",
+        data: JSON.stringify(data),
+        success: function (res) {
+            if (res.status === "success") {
+                showStatus("Cập nhật thành công!", "success");
+            } else {
+                showStatus("Lỗi: " + res.message, "danger");
+            }
+        },
+        error: function () {
+            showStatus("Không kết nối được server!", "danger");
+        }
+    });
+});
+
+function showStatus(msg, type) {
+    $("#status").html(`<div class="alert alert-${type}">${msg}</div>`);
+}
+</script>
+
+{% endblock %}

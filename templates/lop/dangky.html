@@ -1,0 +1,82 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="container col-md-10">
+
+    <h3 class="text-primary mb-4">
+        <i class="fa-solid fa-book-open"></i> Đăng ký lớp cho học viên
+    </h3>
+
+    <div id="infoBox" class="p-3 mb-4 bg-light border rounded">
+        Đang tải thông tin học viên...
+    </div>
+
+    <h5 class="mb-3">Danh sách lớp</h5>
+
+    <table class="table table-bordered table-hover" id="tableLop">
+        <thead>
+            <tr>
+                <th>Tên lớp</th>
+                <th>Cấp độ</th>
+                <th>Ca</th>
+                <th>Giờ học</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+</div>
+
+<script>
+const HV_ID = window.location.pathname.split("/").pop();
+
+// 1) Load thông tin học viên
+$.getJSON(`/api/hocvien/${HV_ID}`, function(res){
+    if(res.status==="success"){
+        let hv = res.data;
+        $("#infoBox").html(`
+            <div><b>Họ tên:</b> ${hv.HoTen}</div>
+            <div><b>Điện thoại:</b> ${hv.DienThoai}</div>
+            <div><b>Cơ sở:</b> ${hv.CoSo}</div>
+        `);
+    }
+});
+
+// 2) Load danh sách lớp
+$.getJSON("/api/lop/all", function(res){
+    if(res.status==="success"){
+        let rows="";
+        res.data.forEach(l=>{
+            rows += `
+                <tr>
+                    <td>${l.TenLop}</td>
+                    <td>${l.CapDo}</td>
+                    <td>${l.CA}</td>
+                    <td>${l.GioBatDau} - ${l.GioKetThuc}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="dangKy(${l.LOP_ID})">
+                            Chọn lớp
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        $("#tableLop tbody").html(rows);
+    }
+});
+
+// 3) Đăng ký lớp
+function dangKy(LOP_ID){
+    $.post(`/api/dangky/${HV_ID}/${LOP_ID}`, function(res){
+        if(res.status==="success"){
+            alert("Đăng ký thành công!");
+        } else {
+            alert("Lỗi: " + res.message);
+        }
+    });
+}
+</script>
+
+{% endblock %}

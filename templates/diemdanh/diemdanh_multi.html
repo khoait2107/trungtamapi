@@ -1,0 +1,115 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h3 class="text-primary mb-4">
+    <i class="fa-solid fa-calendar-check"></i>
+    Điểm danh các lớp ngày {{ ngay }}
+</h3>
+
+<div class="accordion" id="accDiemDanh">
+
+    {% for lop in ds_lop %}
+    <div class="accordion-item mb-2">
+
+        <!-- HEADER -->
+        <h2 class="accordion-header" id="heading{{ lop.LOP_ID }}">
+            <button class="accordion-button collapsed fw-bold"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#lop{{ lop.LOP_ID }}">
+                {{ lop.TenLop }} — {{ lop.Thu }} ({{ lop.GioBatDau }} - {{ lop.GioKetThuc }})
+            </button>
+        </h2>
+
+        <!-- BODY -->
+        <div id="lop{{ lop.LOP_ID }}"
+             class="accordion-collapse collapse"
+             aria-labelledby="heading{{ lop.LOP_ID }}"
+             data-bs-parent="#accDiemDanh">
+
+            <div class="accordion-body">
+
+                <!-- FORM -->
+                <form class="ddForm" data-buoi="{{ lop.Buoi_ID }}">
+
+                    <table class="table table-bordered">
+                        <thead class="table-light text-center">
+                            <tr>
+                                <th>HV_ID</th>
+                                <th>Họ tên</th>
+                                <th>Trạng thái</th>
+                                <th>Lý do</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% set dd_map = ds_diemdanh[lop.LOP_ID].dd %}
+                            {% for hv in ds_diemdanh[lop.LOP_ID].hocvien %}
+                            {% set tt = dd_map.get(hv.HV_ID) %}
+                            <tr>
+                                <td>{{ hv.HV_ID }}</td>
+                                <td>{{ hv.HoTen }}</td>
+
+                                <td>
+                                    <select name="TrangThai_{{ hv.HV_ID }}" class="form-control">
+                                        <option value="Có mặt" {% if tt == "Có mặt" %}selected{% endif %}>Có mặt</option>
+                                        <option value="Vắng" {% if tt == "Vắng" %}selected{% endif %}>Vắng</option>
+                                        <option value="Có phép" {% if tt == "Có phép" %}selected{% endif %}>Có phép</option>
+                                    </select>
+                                </td>
+
+                                <td>
+                                    <input name="LyDo_{{ hv.HV_ID }}" class="form-control"
+                                           value="{{ dd_map.get(hv.HV_ID ~ '_LyDo','') }}">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <button type="submit" class="btn btn-success mt-2">
+                        Lưu điểm danh lớp {{ lop.TenLop }}
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+// XỬ LÝ LƯU ĐIỂM DANH TỪNG LỚP
+document.querySelectorAll(".ddForm").forEach(form => {
+
+    form.onsubmit = function(e) {
+        e.preventDefault();
+
+        let buoiID = form.dataset.buoi;
+        let fd = new FormData(form);
+        let json = {};
+
+        fd.forEach((v, k) => json[k] = v);
+
+        fetch(`/api/diem-danh/save/${buoiID}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(json)
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.status === "success") {
+                alert("Lưu điểm danh thành công!");
+            } else {
+                alert(res.message);
+            }
+        });
+    };
+
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h3 class="text-primary mb-3">
+    <i class="fa-solid fa-clipboard-list"></i>
+    Quản lý buổi điểm danh
+</h3>
+
+<!-- FORM LỌC -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form class="row g-3" method="get" action="/quan-ly-diem-danh">
+            <!-- CHỌN LỚP -->
+            <div class="col-md-4">
+                <label class="form-label fw-bold">Lớp</label>
+                <select name="lop_id" class="form-control">
+                    <option value="">-- Chọn lớp --</option>
+                    {% for lop in ds_lop %}
+                    <option value="{{ lop.LOP_ID }}"
+                        {% if lop_id and lop_id == lop.LOP_ID %}selected{% endif %}>
+                        {{ lop.MaLop }} — {{ lop.Thu }} ({{ lop.GioBatDau }}-{{ lop.GioKetThuc }}) - {{ lop.MaGV }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- TỪ NGÀY -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Từ ngày</label>
+                <input type="date" class="form-control" name="from_date" value="{{ from_date }}">
+            </div>
+
+            <!-- ĐẾN NGÀY -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Đến ngày</label>
+                <input type="date" class="form-control" name="to_date" value="{{ to_date }}">
+            </div>
+
+            <!-- NÚT -->
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fa-solid fa-magnifying-glass"></i> Lọc dữ liệu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- BẢNG KẾT QUẢ -->
+{% if ds_buoi and ds_buoi|length > 0 %}
+<div class="card">
+    <div class="card-body">
+        <table class="table table-bordered table-hover">
+            <thead class="table-light text-center">
+                <tr>
+                    <th style="width: 60px;">#</th>
+                    <th style="width: 130px;">Ngày học</th>
+                    <th style="width: 80px;">Thứ</th>
+                    <th style="width: 100px;">Có mặt</th>
+                    <th style="width: 100px;">Vắng</th>
+                    <th style="width: 140px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in ds_buoi %}
+                <tr>
+                    <td class="text-center">{{ loop.index }}</td>
+                    <td class="text-center">{{ b.NgayDDMMYYYY }}</td>
+                    <td class="text-center">{{ b.Thu }}</td>
+                    <td class="text-center text-success fw-bold">{{ b.SoCoMat }}</td>
+                    <td class="text-center text-danger fw-bold">{{ b.SoVang }}</td>
+                    <td class="text-center">
+    <a href="/buoi-hoc/{{ b.Buoi_ID }}/diem-danh"
+       class="btn btn-sm btn-primary me-1">
+        <i class="fa-solid fa-clipboard-check"></i>
+    </a>
+
+    <button 
+    class="btn btn-sm btn-danger btn-xoa-buoi" 
+    data-id="{{ b.Buoi_ID }}">
+    <i class="fa-solid fa-trash"></i>
+</button>
+</td>
+
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+    <div class="alert alert-warning">
+        Không có buổi học nào phù hợp với điều kiện lọc.
+    </div>
+{% endif %}
+<script>
+$(document).ready(function () {
+
+    $(".btn-xoa-buoi").click(function () {
+
+        let id = $(this).data("id");
+        let row = $(this).closest("tr");
+
+        Swal.fire({
+            title: "Xóa buổi học?",
+            text: "Bạn không thể khôi phục sau khi xóa!",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Xóa ngay",
+            cancelButtonText: "Hủy"
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+
+                $.ajax({
+                    url: `/api/buoi-hoc/${id}/delete`,
+                    type: "DELETE",
+                    success: function (res) {
+                        if (res.status === "success") {
+
+                            // Hiện thông báo thành công
+                            Swal.fire({
+                                icon: "success",
+                                title: "Đã xóa!",
+                                text: "Buổi học đã được xóa thành công.",
+                                timer: 1200,
+                                showConfirmButton: false
+                            });
+
+                            // Hiệu ứng fade-out mượt
+                            row.fadeOut(400, function () {
+                                row.remove();
+                            });
+
+                        } else {
+                            Swal.fire("Lỗi!", res.message, "error");
+                        }
+                    },
+                    error: function (err) {
+                        Swal.fire("Lỗi!", "Không thể xóa buổi học.", "error");
+                    }
+                });
+
+            }
+        });
+
+    });
+
+});
+</script>
+
+
+
+{% endblock %}

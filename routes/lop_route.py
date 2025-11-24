@@ -1,0 +1,123 @@
+from flask import Blueprint, jsonify, render_template
+from controllers.lop_controller import LopController
+from controllers.diem_danh_controller import DiemDanhController
+from flask import request, redirect
+
+
+lop_api = Blueprint("lop_api", __name__)
+lop_page = Blueprint("lop_page", __name__)
+
+# ===== API =====
+@lop_api.route("/lop", methods=["GET"])
+def api_list_lop():
+    data=LopController.list_lop()
+    return jsonify({
+        "status": "success",
+        "data": data
+    })
+@lop_api.route("/lop/<int:lop_id>", methods=["GET"])
+def api_get_lop(lop_id):
+    data = LopController.get_lop(lop_id)
+    return jsonify(data)
+
+@lop_api.route("/lop/<int:lop_id>/buoi", methods=["GET"])
+def api_buoi(lop_id):
+    return jsonify(LopController.buoi_cua_lop(lop_id))
+
+@lop_api.route("/lop/<int:lop_id>/hocvien", methods=["GET"])
+def api_hocvien_trong_lop(lop_id):
+    data = LopController.hocvien_trong_lop(lop_id)
+    return jsonify(data)
+
+
+# ===== PAGE =====
+@lop_page.route("/lop")
+def lop_danhsach():
+    data = LopController.list_lop()
+    return render_template("lop/list.html", ds=data)
+
+@lop_page.route("/lop/chitiet/<int:lop_id>/hocvien")
+def page_hocvien_trong_lop(lop_id):
+    ds = LopController.hocvien_trong_lop(lop_id)
+    lop_info = LopController.get_lop(lop_id)
+    return render_template("lop/hocvien_lop.html",
+                           ds=ds,
+                           lop_id=lop_id,
+                           lop=lop_info)
+
+
+@lop_page.route("/lop/<int:lop_id>/them-hocvien", methods=["GET", "POST"])
+def lop_them_hocvien(lop_id):
+    if request.method == "POST":
+        hv_id = request.form.get("hv_id")
+        LopController.them_hoc_vien_vao_lop(hv_id, lop_id)
+        return redirect(f"/lop/chitiet/{lop_id}/hocvien")
+
+    ds_hv = LopController.hocvien_chua_co_lop(lop_id)
+    return render_template("lop/them_hocvien.html", ds_hv=ds_hv, lop_id=lop_id)
+
+@lop_page.route("/lop/<int:lop_id>/xoa-hocvien/<int:hv_id>")
+def lop_xoa_hocvien(lop_id, hv_id):
+    LopController.xoa_hoc_vien(lop_id, hv_id)
+    return redirect(f"/lop/chitiet/{lop_id}/hocvien")
+
+@lop_page.route("/lop/xoa/<int:lop_id>")
+def lop_xoa(lop_id):
+    LopController.xoa_lop(lop_id)
+    return redirect("/lop")
+
+@lop_page.route("/lop/tao", methods=["GET", "POST"])
+def tao_lop():
+    if request.method == "POST":
+        LopController.tao_lop(request.form)
+        return redirect("/lop")
+
+    # Lấy dữ liệu liên quan để fill dropdown
+    ds_capdo = LopController.ds_capdo()
+    ds_coso  = LopController.ds_coso()
+    ds_ca    = LopController.ds_ca()
+    ds_gv    = LopController.ds_gv()
+
+    return render_template(
+        "lop/tao_lop.html",
+        ds_capdo=ds_capdo,
+        ds_coso=ds_coso,
+        ds_ca=ds_ca,
+        ds_gv=ds_gv
+    )
+
+@lop_page.route("/lop/<int:lop_id>/buoi-hoc")
+def page_buoi_cua_lop(lop_id):
+    ds_buoi = LopController.buoi_cua_lop(lop_id)
+    lop_info = LopController.get_lop(lop_id)
+    return render_template("lop/buoi_lop.html",
+                           ds_buoi=ds_buoi,
+                           lop=lop_info)
+
+from datetime import datetime
+
+@lop_page.route("/lop/<int:lop_id>/diem-danh-tong-hop")
+def page_diemdanh_tonghop(lop_id):
+    ds_hocvien = LopController.hocvien_trong_lop(lop_id)
+    ds_buoi_raw = LopController.buoi_cua_lop(lop_id)
+
+    # 1) Sắp xếp tăng dần theo ngày
+    ds_buoi = sorted(ds_buoi_raw, key=lambda x: x["NgayHoc"])
+
+    # 2) Tính weekday + format dd/mm/yyyy
+    for b in ds_buoi:
+        d = datetime.strptime(b["NgayHoc"], "%Y-%m-%d")
+        b["NgayDDMMYYYY"] = d.strftime("%d/%m/%Y")
+        b["Thu"] = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"][d.weekday()]
+
+    # Load điểm danh
+    data = {}
+    for b in ds_buoi:
+        dd = DiemDanhController.get_by_buoi(b["Buoi_ID"])
+        data[b["Buoi_ID"]] = { row["HV_ID"]: row["TrangThai"] for row in dd }
+
+    return render_template("lop/diemdanh_tonghop.html",
+                           ds_hocvien=ds_hocvien,
+                           ds_buoi=ds_buoi,
+                           dd=data)
+

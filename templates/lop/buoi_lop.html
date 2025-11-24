@@ -1,0 +1,36 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid px-4">
+    <h3 class="text-primary mb-3">
+        <i class="fa-solid fa-list"></i>
+        Danh sách buổi học của lớp {{ lop.MaLop if lop.MaLop else lop.TenLop or '' }} (ID: {{ lop.LOP_ID }})
+    </h3>
+
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th>Buổi ID</th>
+                        <th>Ngày học</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in ds_buoi %}
+                    <tr>
+                        <td>{{ b.Buoi_ID }}</td>
+                        <td>{{ b.NgayHoc }}</td>
+                        <td class="text-center">
+                            <a href="/buoi-hoc/{{ b.Buoi_ID }}/diem-danh" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-clipboard-check"></i> Điểm danh
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h3 class="text-primary mb-3">
+    <i class="fa-solid fa-table"></i> Bảng tổng hợp điểm danh lớp {{ lop_id }}
+</h3>
+
+<style>
+/* --- Cố định cột đầu tiên --- */
+.table-sticky {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-sticky th:first-child,
+.table-sticky td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #fff;
+}
+
+/* Header hàng đầu tiên ưu tiên hơn */
+.table-sticky th:first-child {
+    z-index: 3;
+}
+
+/* --- Hiệu ứng hover từng ô điểm danh --- */
+.table-sticky td.hover-cell {
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.table-sticky td.hover-cell:hover {
+    background: #f0f8ff !important; /* xanh nhạt */
+    box-shadow: 0 0 6px rgba(0, 123, 255, 0.6);
+    transform: scale(1.08);
+    border-radius: 4px;
+}
+</style>
+
+<div style="overflow-x:auto;">
+    <table class="table table-bordered table-striped table-sticky">
+        <thead class="table-light text-center">
+    <tr>
+        <th style="min-width:180px;">Học viên</th>
+        {% for buoi in ds_buoi %}
+            <th class="text-center">
+                {{ buoi.NgayDDMMYYYY }}<br>
+                <small style="color:#666;">{{ buoi.Thu }}</small>
+            </th>
+        {% endfor %}
+    </tr>
+</thead>
+
+
+
+        <tbody>
+            {% for hv in ds_hocvien %}
+            <tr>
+                <!-- Cột cố định -->
+                <td style="font-weight:600; background:#fafafa; white-space: nowrap; min-width:240px;">
+    {{ hv.HoTen }}
+</td>
+
+
+                <!-- Các ngày điểm danh -->
+                {% for buoi in ds_buoi %}
+                    {% set tt = dd[buoi.Buoi_ID].get(hv.HV_ID) %}
+                    <td class="text-center hover-cell">
+                        {% if tt == "Có mặt" %}
+                            <b style="color:green;">X</b>
+                        {% else %}
+                            <b style="color:red;">V</b>
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

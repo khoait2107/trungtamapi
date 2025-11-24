@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+
+    <h3>Thêm học viên vào lớp {{ lop_id }}</h3>
+
+    <form method="post">
+        <label>Chọn học viên:</label>
+        <select name="hv_id" class="form-control" required>
+            {% for hv in ds_hv %}
+            <option value="{{ hv.HV_ID }}">{{ hv.HoTen }} - {{ hv.DienThoai }}</option>
+            {% endfor %}
+        </select>
+
+        <button class="btn btn-success mt-3">Thêm vào lớp</button>
+    </form>
+
+</div>
+{% endblock %}

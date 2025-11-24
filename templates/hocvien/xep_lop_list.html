@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="container-fluid px-4">
+
+    <h3 class="text-primary mb-4">
+        <i class="fa-solid fa-user-check"></i> Học viên chưa xếp lớp
+    </h3>
+
+    <!-- Bộ lọc -->
+    <div class="card mb-3">
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <input id="searchText" class="form-control" placeholder="Tìm theo tên / SĐT...">
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>Mã HV</th>
+                    <th>Họ tên</th>
+                    
+                    <th width="150">Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="hvTableBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+let allData = [];
+let filteredData = [];
+
+function loadData() {
+    $.getJSON("/api/hocvien/list-with-lop", function(res) {
+        if (res.status === "success") {
+
+            // CHỈ LẤY HỌC VIÊN CHƯA XẾP LỚP
+            allData = res.data.filter(hv => !hv.LOP_ID);
+
+            filteredData = allData;
+            renderTable();
+        }
+    });
+}
+
+function renderTable() {
+    let rows = "";
+
+    filteredData.forEach(hv => {
+        rows += `
+        <tr>
+            <td>${hv.HV_ID}</td>
+            <td>${hv.HoTen}</td>
+            
+            <td>
+                <a href="/hocvien/${hv.HV_ID}/xep-lop" class="btn btn-success btn-sm">
+                    Xếp lớp
+                </a>
+            </td>
+        </tr>
+        `;
+    });
+
+    $("#hvTableBody").html(rows);
+}
+
+function removeVietnamese(str) {
+    return str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D");
+}
+
+$("#searchText").on("input", function() {
+    let text = removeVietnamese($(this).val().toLowerCase());
+
+    filteredData = allData.filter(hv =>
+        removeVietnamese(hv.HoTen.toLowerCase()).includes(text)
+    );
+
+    renderTable();
+});
+
+loadData();
+</script>
+
+{% endblock %}

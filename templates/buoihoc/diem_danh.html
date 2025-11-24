@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="container-fluid px-4">
+    <h3 class="text-primary mb-3">
+        <i class="fa-solid fa-clipboard-check"></i>
+        Điểm danh - Buổi {{ buoi.Buoi_ID }} 
+    </h3>
+
+    <form id="ddForm">
+        <table class="table table-bordered">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>HV_ID</th>
+                    <th>Họ tên</th>
+                    <th>Trạng thái</th>
+                    <th>Lý do</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for hv in hocviens %}
+                <tr>
+                    <td>{{ hv.HV_ID }}</td>
+                    <td>{{ hv.HoTen }}</td>
+                    <td>
+                        <select name="TrangThai_{{ hv.HV_ID }}" class="form-control">
+                            <option value="Có mặt">Có mặt</option>
+                            <option value="Vắng">Vắng</option>
+                            <option value="Có phép">Có phép</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input name="LyDo_{{ hv.HV_ID }}" class="form-control">
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <button type="submit" class="btn btn-success">Lưu điểm danh</button>
+        <div class="mt-3 d-flex gap-2">
+
+</div>
+
+
+    </form>
+</div>
+
+<script>
+document.getElementById("ddForm").onsubmit = function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+    const json = {};
+
+    formData.forEach((v, k) => json[k] = v);
+
+    fetch("/api/diem-danh/save/{{ buoi.Buoi_ID }}", {
+        method: "POST",
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(json)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.status === "success") {
+            alert("Lưu điểm danh thành công!");
+        } else {
+            alert(res.message);
+        }
+    });
+};
+</script>
+
+{% endblock %}

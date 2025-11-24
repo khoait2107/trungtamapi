@@ -1,0 +1,147 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="container-fluid px-4">
+    <h3 class="text-primary mb-4">
+        <i class="fa-solid fa-calendar-plus"></i> Tạo buổi học
+    </h3>
+
+    <div class="card">
+        <div class="card-body">
+
+            <!-- Chọn lớp -->
+            <div class="mb-3">
+                <label class="form-label">Chọn lớp</label>
+                <select id="lopSelect" class="form-control" multiple size="8">
+                    <!-- load option bằng JS -->
+                </select>
+
+                <small class="text-muted">Giữ CTRL (Windows) hoặc CMD (Mac) để chọn nhiều lớp</small>
+
+            </div>
+
+            <!-- Ngày học -->
+            <div class="mb-3">
+                <label class="form-label">Ngày học</label>
+                <input type="date" id="NgayHoc" class="form-control">
+            </div>
+
+            <button id="btnCreate" class="btn btn-primary">
+                Tạo buổi học
+            </button>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+
+let thuCuaLopDS = {};  // { LOP_ID : [weekday] }
+
+// ===============================
+// HÀM CHUYỂN "2,4,6" → [1,3,5]
+// HÀM CHUYỂN "7,8" → [6,0]
+// ===============================
+function convertThuToJS(thuStr) {
+    const arr = thuStr.match(/\d+/g) || [];
+    return arr.map(n => {
+        n = parseInt(n);
+        if (n === 8) return 0;
+        if (n >= 2 && n <= 7) return n - 1;
+        return null;
+    }).filter(x => x !== null);
+}
+
+
+// ===============================
+// LOAD DANH SÁCH LỚP + ƯU TIÊN LỚP HÔM NAY
+// ===============================
+$(document).ready(function () {
+        // --- Set ngày hôm nay ---
+    document.getElementById("NgayHoc").value = new Date().toISOString().slice(0, 10);
+    let todayJS = new Date().getDay();
+
+    $.getJSON("/api/lop", function(res) {
+        if (res.status === "success") {
+
+            res.data.forEach(l => {
+                l.weekdays = convertThuToJS(l.Thu);
+            });
+
+            res.data.sort((a, b) => {
+                let aMatch = a.weekdays.includes(todayJS) ? 1 : 0;
+                let bMatch = b.weekdays.includes(todayJS) ? 1 : 0;
+                return bMatch - aMatch;
+            });
+
+            // Render dropdown + lưu thứ học
+            res.data.forEach(lop => {
+
+                // Lưu thứ học của từng lớp
+                thuCuaLopDS[lop.LOP_ID] = convertThuToJS(lop.Thu);
+
+                $("#lopSelect").append(`
+                    <option value="${lop.LOP_ID}">
+                        ${lop.Thu} (${lop.GioBatDau}-${lop.GioKetThuc}) - ${lop.MaGV} - ${lop.MaCD}
+                    </option>
+                `);
+            });
+        }
+    });
+
+});   // <-- ĐÃ SỬA LỖI DẤU NGOẶC
+
+// ===============================
+// NÚT TẠO BUỔI HỌC
+// ===============================
+$("#btnCreate").click(function () {
+
+    let ds_lop = $("#lopSelect").val() || [];
+    if (ds_lop.length === 0) {
+        alert("Vui lòng chọn ít nhất 1 lớp!");
+        return;
+    }
+
+    let ngay = $("#NgayHoc").val();
+    if (!ngay) {
+        alert("Vui lòng nhập ngày học!");
+        return;
+    }
+
+    let invalid = [];
+    let thuJS = new Date(ngay + "T00:00:00").getDay();
+
+    ds_lop.forEach(lop_id => {
+        let thu_list = thuCuaLopDS[lop_id];
+        if (!thu_list.includes(thuJS)) {
+            invalid.push(lop_id);
+        }
+    });
+
+    if (invalid.length > 0) {
+        alert("Một số lớp KHÔNG học ngày này. Hãy kiểm tra lại!");
+        return;
+    }
+
+    $.ajax({
+        url: "/api/buoi-hoc/create-multi",
+        method: "POST",
+        contentType: "application/json",
+        data: JSON.stringify({
+            LopIDs: ds_lop,
+            NgayHoc: ngay
+        }),
+        success: function(res) {
+            if (res.status === "success") {
+                alert("Tạo buổi học thành công cho " + ds_lop.length + " lớp!");
+                window.location.href = "/diemdanh/multi/" + ngay;
+            }
+        }
+    });
+
+});
+</script>
+
+{% endblock %}

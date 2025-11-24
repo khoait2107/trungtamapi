@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<style>
+    thead th {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+</style>
+<div class="container mt-4">
+
+    <h3 class="text-primary mb-4">
+        <i class="fa fa-user"></i> Chi tiết học viên
+    </h3>
+
+    {% if hv %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <strong>Thông tin cá nhân</strong>
+        </div>
+        <div class="card-body">
+
+            <p><strong>Mã học viên:</strong> {{ hv.HV_ID }}</p>
+            <p><strong>Họ tên:</strong> {{ hv.HoTen }}</p>
+            <p><strong>Giới tính:</strong> {{ hv.GioiTinh }}</p>
+            <p><strong>Ngày sinh:</strong> {{ hv.NgaySinh }}</p>
+            <p><strong>Địa chỉ:</strong> {{ hv.DiaChi }}</p>
+            <p><strong>Điện thoại:</strong> {{ hv.DienThoai }}</p>
+            <p><strong>Trường:</strong> {{ hv.Truong }}</p>
+            <p><strong>Lớp chính quy:</strong> {{ hv.LopChinhQuy }}</p>
+            <p><strong>Cơ sở:</strong> {{ hv.CoSo }}</p>
+            <p><strong>Ngày bắt đầu:</strong> {{ hv.NgayBatDau }}</p>
+            <p><strong>Chế độ giảm giá:</strong> {{ hv.CheDoGiamGia }}</p>
+            <p><strong>Tình trạng:</strong> {{ hv.TinhTrang }}</p>
+
+        </div>
+    </div>
+    {% else %}
+        <div class="alert alert-danger">Không tìm thấy học viên.</div>
+    {% endif %}
+
+    <a href="/hocvien/danhsach" class="btn btn-secondary">← Quay lại danh sách</a>
+
+</div>
+{% endblock %}

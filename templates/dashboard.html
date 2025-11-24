@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="row g-3">
+
+    <!-- Tổng học viên -->
+    <div class="col-md-4">
+        <div class="card shadow-sm p-4 text-center">
+            <h5>Tổng học viên</h5>
+            <h1 id="hv_total">--</h1>
+        </div>
+    </div>
+
+    <!-- Số lớp đang mở -->
+    <div class="col-md-4">
+        <div class="card shadow-sm p-4 text-center">
+            <h5>Lớp đang mở</h5>
+            <h1 id="lop_total">--</h1>
+        </div>
+    </div>
+
+    <!-- Buổi học hôm nay -->
+    <div class="col-md-4">
+        <div class="card shadow-sm p-4 text-center">
+            <h5>Buổi học hôm nay</h5>
+            <h1 id="buoi_today">--</h1>
+        </div>
+    </div>
+
+</div>
+
+<script>
+fetch("/api/hocvien")
+    .then(res => res.json())
+    .then(data => document.getElementById("hv_total").innerText = data.length);
+
+fetch("/api/lop")
+    .then(res => res.json())
+    .then(data => document.getElementById("lop_total").innerText = data.length);
+
+fetch("/api/diemdanh/today")
+    .then(res => res.json())
+    .then(data => document.getElementById("buoi_today").innerText = data.total);
+</script>
+
+{% endblock %}

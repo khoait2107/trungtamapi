@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h3 class="text-primary mb-3">
+    <i class="fa-solid fa-filter"></i> Tổng hợp điểm danh (lọc theo lớp & ngày)
+</h3>
+
+<div class="card mb-4">
+    <div class="card-body">
+
+        <div class="row g-3">
+
+            <!-- Chọn lớp -->
+            <div class="col-md-4">
+                <label class="form-label">Chọn lớp</label>
+                <select id="lopSelect" class="form-control">
+                    <option value="">-- Chọn lớp --</option>
+                    {% for lop in ds_lop %}
+                    <option value="{{ lop.LOP_ID }}"
+                        {% if lop_id and lop_id == lop.LOP_ID %}selected{% endif %}>
+                        {{ lop.Thu }} ({{ lop.GioBatDau }}-{{ lop.GioKetThuc }}) - {{ lop.MaGV }} - {{ lop.MaCD }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Từ ngày -->
+            <div class="col-md-3">
+                <label class="form-label">Từ ngày</label>
+                <input type="date" id="fromDate" class="form-control" value="{{ from_date }}">
+            </div>
+
+            <!-- Đến ngày -->
+            <div class="col-md-3">
+                <label class="form-label">Đến ngày</label>
+                <input type="date" id="toDate" class="form-control" value="{{ to_date }}">
+            </div>
+                <div class="col-md-2 d-flex align-items-end">
+    <div class="d-flex w-100 gap-2">
+        <button class="btn btn-primary w-50" id="btnFilter" style="height: 40px;">
+            <i class="fa-solid fa-magnifying-glass"></i> Lọc
+        </button>
+
+        <a class="btn btn-success w-50"
+           style="height: 40px; line-height: 26px;"
+           href="/diem-danh/export-excel?lop_id={{ lop_id }}&from_date={{ from_date }}&to_date={{ to_date }}">
+            <i class="fa-solid fa-file-excel"></i> Excel
+        </a>
+    </div>
+</div>
+
+           
+
+        </div>
+
+    </div>
+</div>
+
+<!-- ========================== -->
+<!--       BẢNG ĐIỂM DANH       -->
+<!-- ========================== -->
+{% if ds_buoi %}
+<style>
+.table-sticky {border-collapse: separate;border-spacing: 0;}
+.table-sticky th:first-child,.table-sticky td:first-child {
+    position: sticky;left: 0;z-index: 2;background: #fff;
+}
+.table-sticky th:first-child {z-index: 3;}
+.table-sticky td.hover-cell {
+    transition: all 0.2s ease;cursor: pointer;
+}
+.table-sticky td.hover-cell:hover {
+    background: #f0f8ff !important;
+    box-shadow: 0 0 6px rgba(0,123,255,0.6);
+    transform: scale(1.08);
+    border-radius: 4px;
+}
+</style>
+
+<div style="overflow-x:auto;">
+<table class="table table-bordered table-striped table-sticky">
+    <thead class="table-light text-center">
+        <tr>
+            <th style="min-width:180px;">Học viên</th>
+            {% for buoi in ds_buoi %}
+            <th class="text-center">
+                {{ buoi.NgayDDMMYYYY }}<br>
+                <small style="color:#666;">{{ buoi.Thu }}</small>
+            </th>
+            {% endfor %}
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for hv in ds_hocvien %}
+        <tr>
+            <td style="font-weight:600; background:#fafafa; white-space:nowrap; min-width:240px;">
+                {{ hv.HoTen }}
+            </td>
+
+            {% for buoi in ds_buoi %}
+                {% set tt = dd[buoi.Buoi_ID].get(hv.HV_ID) %}
+                <td class="text-center hover-cell">
+                    {% if tt == "Có mặt" %}
+                        <b style="color:green;">X</b>
+                    {% else %}
+                        <b style="color:red;">V</b>
+                    {% endif %}
+                </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+
+<div class="alert alert-warning mt-4">
+    Chưa có dữ liệu điểm danh cho lựa chọn hiện tại.
+</div>
+
+{% endif %}
+
+<script>
+document.getElementById("btnFilter").onclick = function() {
+    const lop = document.getElementById("lopSelect").value;
+    const from = document.getElementById("fromDate").value;
+    const to   = document.getElementById("toDate").value;
+
+    let url = "/diem-danh/tong-hop?";
+
+    if (lop) url += "lop_id=" + lop + "&";
+    if (from) url += "from_date=" + from + "&";
+    if (to) url += "to_date=" + to;
+
+    window.location.href = url;
+};
+</script>
+
+{% endblock %}

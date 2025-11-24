@@ -1,0 +1,87 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<h3 class="text-primary mb-4"><i class="fa-solid fa-layer-group"></i> Xếp lớp cho học viên</h3>
+
+<div class="card">
+    <div class="card-body">
+
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Mã HV</th>
+                    <th>Họ tên</th>
+                    <th>Chọn lớp</th>
+                    <th>Ngày bắt đầu</th>
+                    <th>Ghi chú</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody id="hv-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+async function loadData() {
+    const hv = await fetch('/api/hocvien/chua-xep-lop').then(r => r.json());
+    const lop = await fetch('/api/lophoc/all').then(r => r.json());
+
+    const body = document.getElementById('hv-body');
+    body.innerHTML = '';
+
+    hv.forEach(h => {
+        body.innerHTML += `
+            <tr>
+                <td>${h.HV_ID}</td>
+                <td>${h.HoTen}</td>
+
+                <td>
+                    <select class="form-select" id="lop_${h.HV_ID}">
+                        <option value="">-- Chọn lớp --</option>
+                        ${lop.map(l => `<option value="${l.LOP_ID}">${l.TenLop}</option>`).join("")}
+                    </select>
+                </td>
+
+                <td><input type="date" id="ngay_${h.HV_ID}" class="form-control"></td>
+
+                <td><input type="text" id="ghichu_${h.HV_ID}" class="form-control"></td>
+
+                <td>
+                    <button class="btn btn-primary btn-sm" onclick="xeplop(${h.HV_ID})">Xếp lớp</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+async function xeplop(hvID) {
+    const lop = document.getElementById(`lop_${hvID}`).value;
+    const ngay = document.getElementById(`ngay_${hvID}`).value;
+    const ghichu = document.getElementById(`ghichu_${hvID}`).value;
+
+    if (!lop) { alert("Chưa chọn lớp!"); return; }
+    if (!ngay) { alert("Chưa chọn ngày bắt đầu!"); return; }
+
+    const res = await fetch('/api/hocvien/xep-lop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            HV_ID: hvID,
+            LOP_ID: lop,
+            NgayVaoHoc: ngay,
+            GhiChu: ghichu
+        })
+    });
+
+    const data = await res.json();
+    alert(data.message);
+    loadData();
+}
+
+loadData();
+</script>
+
+{% endblock %}
