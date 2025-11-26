@@ -1,0 +1,196 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.dashboard-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+}
+.avatar-lg {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    overflow:hidden;
+    border: 3px solid #f1f1f1;
+}
+.stat-card {
+    padding: 18px;
+    border-radius: 14px;
+    background: #f8f9ff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.stat-number {
+    font-size: 28px;
+    font-weight: bold;
+}
+.stat-label {
+    font-size: 14px;
+    color: #666;
+}
+.btn-apple {
+    background: #007AFF;
+    color: white !important;
+    padding: 8px 20px;
+    border-radius: 10px;
+}
+</style>
+
+<div class="container mt-4">
+
+    <!-- ROW 1: Profile -->
+    <div class="dashboard-card mb-4">
+
+        <div class="d-flex">
+
+            <!-- Avatar -->
+            <div class="me-4">
+                <div class="avatar-lg">
+                    <img src="/static/teacher_{{ 'male' if gv.GioiTinh=='Nam' else 'female' }}.png"
+                         style="width:100%; height:100%; object-fit:cover;">
+                </div>
+            </div>
+
+            <!-- Info -->
+            <div class="flex-grow-1">
+                <h3 class="text-primary fw-bold">{{ gv.TenGV }}</h3>
+                <p class="text-muted">Mã GV: {{ gv.GV_ID }}</p>
+
+                <div class="mt-2">
+                    <p><i class="fa-solid fa-phone"></i> {{ gv.DienThoai }}</p>
+                    <p><i class="fa-solid fa-location-dot"></i> {{ gv.DiaChi }}</p>
+                    <p><i class="fa-solid fa-medal"></i> {{ gv.ChuyenMon }}</p>
+                    <p><i class="fa-regular fa-file-lines"></i> {{ gv.GhiChu }}</p>
+                    <p><i class="fa-solid fa-circle-info"></i> {{ gv.TinhTrang }}</p>
+                </div>
+
+                <div class="mt-3">
+                    <a class="btn-apple" href="/giaovien/sua/{{ gv.GV_ID }}">Sửa</a>
+                    <a class="btn btn-danger" onclick="xoaGV({{ gv.GV_ID }})">Xóa</a>
+                    <a class="btn btn-outline-primary" href="/giaovien/lich-day/{{ gv.GV_ID }}">Lịch dạy</a>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ROW 2: Stats -->
+    <div class="row mb-4">
+
+        <div class="col-md-4">
+            <div class="stat-card mb-3">
+                <div class="stat-number">{{ so_lop }}</div>
+                <div class="stat-label">Lớp đang dạy</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card mb-3">
+                <div class="stat-number">{{ so_buoi_thang }}</div>
+                <div class="stat-label">Số buổi dạy tháng này</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card mb-3">
+                <div class="stat-number">{{ gv.TinhTrang }}</div>
+                <div class="stat-label">Tình trạng</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ROW 3: List of classes -->
+    <div class="dashboard-card mb-4">
+        <h5 class="mb-3">Danh sách lớp đang dạy</h5>
+
+        {% if danh_sach_lop %}
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Lớp</th>
+                        <th>Thứ</th>
+                        <th>Giờ</th>
+                        <th>Số HV</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lop in danh_sach_lop %}
+                    <tr>
+                        <td>{{ lop.LOP_ID }}</td>
+                        <td>{{ lop.Thu }}</td>
+                        <td>{{ lop.GioBatDau }} - {{ lop.GioKetThuc }}</td>
+                        <td>{{ lop.SoHocVien }}</td>
+                        <td>
+                            <a href="/lop/chitiet/{{ lop.LOP_ID }}" class="btn btn-sm btn-outline-primary">
+                                Chi tiết
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% else %}
+            <p class="text-muted">Giáo viên hiện chưa phụ trách lớp nào.</p>
+        {% endif %}
+    </div>
+
+    <!-- ROW 4: Weekly schedule -->
+    <div class="dashboard-card">
+        <h5 class="mb-3">Lịch dạy trong tuần</h5>
+
+        {% if lich_tuan %}
+            <ul class="list-group">
+                {% for buoi in lich_tuan %}
+                <li class="list-group-item">
+                    <strong>{{ buoi.Thu }}</strong> — {{ buoi.GioBatDau }} - {{ buoi.GioKetThuc }}
+                    ({{ buoi.LOP_ID }})
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted">Chưa có lịch dạy trong tuần.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- Xóa giáo viên -->
+<script>
+function xoaGV(id) {
+    Swal.fire({
+        title: "Xóa giáo viên?",
+        text: "Thao tác không thể hoàn tác.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d63031",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: "Xóa",
+        cancelButtonText: "Hủy"
+    }).then(result => {
+        if (result.isConfirmed) {
+            window.location.href = "/giaovien/xoa/" + id;
+        }
+    });
+}
+</script>
+
+<!-- Popup sau khi cập nhật -->
+{% if request.args.get('updated') %}
+<script>
+Swal.fire({
+    icon: "success",
+    title: "Cập nhật thành công!",
+    timer: 1500,
+    showConfirmButton: false
+});
+</script>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+/* Avatar trái */
+.profile-card {
+    border-right: 1px solid #eee;
+}
+.profile-avatar {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 3px solid #f3f3f3;
+}
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Apple Button */
+.btn-apple {
+    background: #007AFF;
+    color: white;
+    padding: 10px 26px;
+    border-radius: 12px;
+    font-size: 15px;
+    border: none;
+    transition: 0.2s;
+}
+.btn-apple:hover {
+    background: #0A84FF;
+    transform: translateY(-2px);
+}
+</style>
+
+<div class="container mt-4">
+    <div class="row">
+
+        <!-- LEFT: Profile -->
+        <div class="col-md-3 text-center profile-card">
+
+            <div class="profile-avatar mx-auto">
+                <img src="/static/teacher_{{ 'male' if gv.GioiTinh=='Nam' else 'female' }}.png">
+            </div>
+
+            <h5 class="fw-bold text-primary">{{ gv.TenGV }}</h5>
+            <p class="text-muted mb-1">Mã GV: {{ gv.GV_ID }}</p>
+            <p class="text-muted">{{ gv.DienThoai }}</p>
+
+        </div>
+
+        <!-- MIDDLE: Form Data -->
+        <div class="col-md-6 px-4">
+
+            <h4 class="mb-3">Sửa thông tin giáo viên</h4>
+
+            <form id="formEditGV" action="/giaovien/update/{{ gv.GV_ID }}" method="POST">
+
+                <!-- Tên giáo viên -->
+                <div class="mb-3">
+                    <label class="form-label">Tên giáo viên *</label>
+                    <input type="text" class="form-control" name="TenGV" value="{{ gv.TenGV }}" required>
+                </div>
+
+                <!-- Giới tính -->
+                <div class="mb-3">
+                    <label class="form-label">Giới tính</label>
+                    <select class="form-select" name="GioiTinh">
+                        <option value="">-- Chọn --</option>
+                        <option value="Nam" {% if gv.GioiTinh=='Nam' %}selected{% endif %}>Nam</option>
+                        <option value="Nữ" {% if gv.GioiTinh=='Nữ' %}selected{% endif %}>Nữ</option>
+                    </select>
+                </div>
+
+                <!-- Điện thoại -->
+                <div class="mb-3">
+                    <label class="form-label">Số điện thoại</label>
+                    <input type="text" class="form-control" name="DienThoai" value="{{ gv.DienThoai }}">
+                </div>
+
+                <!-- Địa chỉ -->
+                <div class="mb-3">
+                    <label class="form-label">Địa chỉ</label>
+                    <textarea class="form-control" name="DiaChi" rows="2">{{ gv.DiaChi }}</textarea>
+                </div>
+
+                <!-- Chuyên môn -->
+                <div class="mb-3">
+                    <label class="form-label">Chuyên môn</label>
+                    <input type="text" class="form-control" name="ChuyenMon" value="{{ gv.ChuyenMon }}">
+                </div>
+
+                <!-- Ghi chú -->
+                <div class="mb-3">
+                    <label class="form-label">Ghi chú</label>
+                    <textarea class="form-control" name="GhiChu" rows="2">{{ gv.GhiChu }}</textarea>
+                </div>
+
+                <!-- Tình trạng -->
+                <div class="mb-3">
+                    <label class="form-label">Tình trạng</label>
+                    <select class="form-select" name="TinhTrang">
+                        <option value="Đang dạy" {% if gv.TinhTrang=='Đang dạy' %}selected{% endif %}>Đang dạy</option>
+                        <option value="Tạm nghỉ" {% if gv.TinhTrang=='Tạm nghỉ' %}selected{% endif %}>Tạm nghỉ</option>
+                        <option value="Đã nghỉ" {% if gv.TinhTrang=='Đã nghỉ' %}selected{% endif %}>Đã nghỉ</option>
+                    </select>
+                </div>
+
+                <button class="btn-apple mt-3">Cập nhật</button>
+
+            </form>
+
+        </div>
+
+        <!-- RIGHT: Extra info -->
+        <div class="col-md-3 px-4">
+
+            <h5 class="mb-3">Thông tin thêm</h5>
+
+            <p><i class="fa-solid fa-medal"></i> Chuyên môn: <strong>{{ gv.ChuyenMon }}</strong></p>
+            <p><i class="fa-solid fa-book"></i> Tình trạng: <strong>{{ gv.TinhTrang }}</strong></p>
+
+            <a href="/giaovien/chitiet/{{ gv.GV_ID }}" class="btn btn-outline-primary mt-2">Xem chi tiết</a>
+
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+document.getElementById("formEditGV").addEventListener("submit", function(e) {
+    e.preventDefault(); // chặn submit
+
+    Swal.fire({
+        title: "Xác nhận cập nhật?",
+        text: "Bạn có chắc muốn lưu thay đổi thông tin giáo viên?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#007AFF",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: "Cập nhật",
+        cancelButtonText: "Hủy"
+    }).then((result) => {
+        if (result.isConfirmed) {
+            e.target.submit(); // submit thật
+        }
+    });
+});
+</script>
+
+{% endblock %}

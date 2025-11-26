@@ -92,4 +92,27 @@ def xep_lop(hv_id):
 def page_xep_lop():
     return render_template("hocvien/xep_lop_list.html")
 
+@hocvien_page.route("/hocvien/sua/<int:hv_id>")
+def sua_hocvien_page(hv_id):
+    data = HocVienController.get_by_id(hv_id)
+    if not data:
+        return "Không tìm thấy học viên", 404
+    return render_template("hocvien/hocvien_edit.html", hv=data)
+@hocvien_page.route("/hocvien/update/<int:hv_id>", methods=["POST"])
+def update_hocvien(hv_id):
+    form = request.form.to_dict()
+
+    # Chuyển dd/mm/yyyy thành yyyy-mm-dd (nếu cần)
+    def convert_date(d):
+        try:
+            dd, mm, yy = d.split("/")
+            return f"{yy}-{mm}-{dd}"
+        except:
+            return d  # giữ nguyên nếu sai format
+
+    form["NgaySinh"] = convert_date(form.get("NgaySinh", ""))
+    form["NgayBatDau"] = convert_date(form.get("NgayBatDau", ""))
+
+    HocVienController.update(hv_id, form)
+    return redirect(f"/hocvien/chitiet/{hv_id}")
 

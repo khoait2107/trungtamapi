@@ -1,13 +1,46 @@
 {% extends "layout.html" %}
 {% block content %}
+<style>
+.card-student {
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    padding: 18px;
+    margin-bottom: 18px;
+}
+.card-student:hover {
+    transform: translateY(-3px);
+    transition: 0.2s;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+}
+.btn-apple {
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    margin-right: 6px;
+    background: #007AFF;
+    color: white !important;
+    border: none;
+    transition: 0.2s;
+}
+.btn-apple:hover {
+    background: #0A84FF;
+    transform: translateY(-2px);
+}
+.badge-info-custom {
+    background: #6c5ce7;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+</style>
 
 <div class="container-fluid px-4">
 
     <h3 class="text-primary mb-4">
-        <i class="fa-solid fa-user-check"></i> Học viên chưa xếp lớp
+        <i class="fa-solid fa-user-clock"></i> Học viên chưa xếp lớp
     </h3>
 
-    <!-- Bộ lọc -->
     <div class="card mb-3">
         <div class="card-body row g-3">
             <div class="col-md-4">
@@ -16,20 +49,7 @@
         </div>
     </div>
 
-    <!-- Bảng -->
-    <div class="table-responsive">
-        <table class="table table-bordered table-hover">
-            <thead class="table-light text-center">
-                <tr>
-                    <th>Mã HV</th>
-                    <th>Họ tên</th>
-                    
-                    <th width="150">Hành động</th>
-                </tr>
-            </thead>
-            <tbody id="hvTableBody"></tbody>
-        </table>
-    </div>
+    <div id="studentList"></div>
 
 </div>
 
@@ -47,30 +67,45 @@ function loadData() {
             allData = res.data.filter(hv => !hv.LOP_ID);
 
             filteredData = allData;
-            renderTable();
+            renderCards();
         }
     });
 }
 
-function renderTable() {
-    let rows = "";
+function renderCards() {
+    let html = "";
 
     filteredData.forEach(hv => {
-        rows += `
-        <tr>
-            <td>${hv.HV_ID}</td>
-            <td>${hv.HoTen}</td>
-            
-            <td>
-                <a href="/hocvien/${hv.HV_ID}/xep-lop" class="btn btn-success btn-sm">
-                    Xếp lớp
-                </a>
-            </td>
-        </tr>
+        html += `
+            <div class="card card-student">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="me-3" style="width:48px; height:48px; border-radius:50%; overflow:hidden;">
+                                <img src="/static/avatar_${hv.GioiTinh === 'Nam' ? 'male' : 'female'}.png"
+                                     style="width:100%; height:100%; object-fit:cover;">
+                            </div>
+                            <h5 class="text-primary fw-bold mb-0">${hv.HoTen}</h5>
+                        </div>
+
+                        <div class="badge badge-info-custom">Mã HV: ${hv.HV_ID}</div>
+
+                        <p class="mt-2 mb-1"><i class="fa-solid fa-phone"></i> ${hv.DienThoai ?? ""}</p>
+                        <p class="mb-1"><i class="fa-solid fa-location-dot"></i> ${hv.DiaChi ?? ""}</p>
+                        <p class="mb-1"><i class="fa-solid fa-tag"></i> Giảm giá: ${hv.CheDoGiamGia ?? "Không"}</p>
+                    </div>
+
+                    <div class="text-end">
+                        <a href="/hocvien/${hv.HV_ID}/xep-lop" class="btn-apple btn-sm">
+                            Xếp lớp
+                        </a>
+                    </div>
+                </div>
+            </div>
         `;
     });
 
-    $("#hvTableBody").html(rows);
+    document.getElementById("studentList").innerHTML = html;
 }
 
 function removeVietnamese(str) {
@@ -85,10 +120,11 @@ $("#searchText").on("input", function() {
     let text = removeVietnamese($(this).val().toLowerCase());
 
     filteredData = allData.filter(hv =>
-        removeVietnamese(hv.HoTen.toLowerCase()).includes(text)
+        removeVietnamese(hv.HoTen.toLowerCase()).includes(text) ||
+        (hv.DienThoai ?? "").includes(text)
     );
 
-    renderTable();
+    renderCards();
 });
 
 loadData();

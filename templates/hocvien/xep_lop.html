@@ -19,7 +19,7 @@
     </div>
 
     <!-- Form xếp lớp -->
-    <form method="POST">
+    <form id="formXepLop" method="POST">
         
         <div class="mb-3">
             <label class="form-label">Chọn lớp để xếp</label>
@@ -42,5 +42,27 @@
     </form>
 
 </div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+document.getElementById("formXepLop").addEventListener("submit", function(e) {
+    e.preventDefault(); // chặn submit tạm
+
+    Swal.fire({
+        title: "Xác nhận xếp lớp?",
+        text: "Bạn chắc chắn muốn xếp học viên này vào lớp đã chọn?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#007AFF",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: "Xếp lớp",
+        cancelButtonText: "Hủy"
+    }).then((result) => {
+        if (result.isConfirmed) {
+            e.target.submit(); // Submit thật
+        }
+    });
+});
+</script>
 
 {% endblock %}

@@ -2,53 +2,97 @@
 
 {% block content %}
 <style>
-    thead th {
-        text-align: center !important;
-        vertical-align: middle !important;
-    }
+.btn-glow {
+    color: white;
+    padding: 10px 22px; font-size: 15px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    transition: 0.2s;
+    box-shadow: 0 0 12px rgba(255,255,255,0.4);
+}
+.btn-glow-info { background: #4361ee; }
+.btn-glow-warning { background: #ff9f1c; }
+.btn-glow-danger { background: #e63946; }
+.btn-glow:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 18px rgba(255,255,255,0.7);
+}
 </style>
+
 <div class="container mt-4">
 
     <h3 class="text-primary mb-4">
         <i class="fa-solid fa-school"></i> Danh sách lớp học
     </h3>
 
-    <table class="table table-bordered table-hover">
-        <thead class="table-primary">
-            <tr>
-                <th>ID</th>
-                <th>Ca học</th>
-                <th>Cấp độ</th>
-                <th>Giáo viên</th>
-                <th>Ghi chú</th>
-                <th style="width: 150px;">Hành động</th>
-            </tr>
-        </thead>
+    <div class="row">
+        {% for lop in ds %}
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4 border-0" style="border-radius: 14px;">
+                <div class="card-body">
 
-        <tbody>
-            {% for lop in ds %}
-            <tr>
-                <td>{{ lop.LOP_ID }}</td>
-                <td>
-                    {{ lop.Thu }} <br>
-                    {{ lop.GioBatDau }} - {{ lop.GioKetThuc }}
-                </td>
-                <td>{{ lop.MaCD }}</td>
-                <td>{{ lop.MaGV }}</td>
-                <td>{{ lop.GhiChu }}</td>
-                <td>
-                    <a href="/lop/chitiet/{{ lop.LOP_ID }}/hocvien" class="btn btn-info btn-sm">Chi tiết</a>
-                    <a href="/lop/sua/{{ lop.LOP_ID }}" class="btn btn-warning btn-sm">Sửa</a>
-                    <a href="/lop/xoa/{{ lop.LOP_ID }}"
-                    class="btn btn-danger btn-sm"
-                    onclick="return confirm('Bạn có chắc chắn muốn xóa lớp này?')">
-                    Xóa
-                    </a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                    <h5 class="card-title text-primary">
+                        {{ lop.MaCD }} – Lớp {{ lop.LOP_ID }}
+                    </h5>
+
+                    <p class="mb-1">
+                        <i class="fa-regular fa-calendar"></i> {{ lop.Thu }}
+                    </p>
+                    <p class="mb-1">
+                        <i class="fa-regular fa-clock"></i> {{ lop.GioBatDau }} - {{ lop.GioKetThuc }}
+                    </p>
+                    <p class="mb-1">
+                        <i class="fa-solid fa-user"></i> Giáo viên: {{ lop.MaGV }}
+                    </p>
+                    <p>
+                        <i class="fa-solid fa-note-sticky"></i> {{ lop.GhiChu }}
+                    </p>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="/lop/chitiet/{{ lop.LOP_ID }}/hocvien" class="btn-glow btn-glow-info">Chi tiết</a>
+                        <a href="/lop/sua/{{ lop.LOP_ID }}" class="btn-glow btn-glow-warning">Sửa</a>
+                        <button 
+                            data-url="/lop/xoa/{{ lop.LOP_ID }}"
+                            class="btn-glow btn-glow-danger btn-delete-lop">
+                            Xóa
+                        </button>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
 
 </div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const deleteButtons = document.querySelectorAll(".btn-delete-lop");
+
+    deleteButtons.forEach(btn => {
+        btn.addEventListener("click", function () {
+            const url = this.getAttribute("data-url");
+
+            Swal.fire({
+                title: "Bạn có chắc chắn muốn xóa lớp này?",
+                text: "Hành động này không thể hoàn tác!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#e63946",
+                cancelButtonColor: "#6c757d",
+                confirmButtonText: "Vâng, xóa!",
+                cancelButtonText: "Hủy"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = url;
+                }
+            });
+        });
+    });
+});
+
+</script>
+
 {% endblock %}

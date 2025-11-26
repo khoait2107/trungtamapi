@@ -1,144 +1,121 @@
 {% extends "layout.html" %}
 {% block content %}
 <style>
-    thead th {
-        text-align: center !important;
-        vertical-align: middle !important;
-    }
+.card-student {
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    padding: 18px;
+    margin-bottom: 18px;
+}
+.card-student:hover {
+    transform: translateY(-3px);
+    transition: 0.2s;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+}
+.student-actions a {
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    margin-right: 6px;
+    background: #007AFF;
+    color: white !important;
+    border: none;
+    transition: 0.2s;
+}
+.student-actions a:hover {
+    background: #0A84FF;
+    transform: translateY(-2px);
+}
+.badge-info-custom {
+    background: #4361ee;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
 </style>
+
 <div class="container-fluid px-4">
 
     <h3 class="text-primary mb-4">
         <i class="fa-solid fa-users"></i> Danh sách học viên
     </h3>
 
-    <!-- Bộ lọc -->
     <div class="card mb-3">
         <div class="card-body row g-3">
-
             <div class="col-md-4">
                 <input id="searchText" class="form-control" placeholder="Tìm theo tên / SĐT / lớp / giáo viên...">
             </div>
-
         </div>
     </div>
 
-    <!-- Bảng dữ liệu -->
-    <div class="table-responsive">
-        <table class="table table-bordered table-hover" style="min-width: 1600px;">
-            <thead class="table-light">
-                <tr>
-                    <th>Mã HV</th>
-                    <th>Họ tên</th>
-                    <th>Thông tin lớp</th>
-                    <th>Giảm giá</th>
-                    <th width="150">Hành động</th>
-                </tr>
-            </thead>
-            <tbody id="hvTableBody"></tbody>
-        </table>
+    <div id="studentList"></div>
 
-        <nav>
-            <ul class="pagination justify-content-center" id="pagination"></ul>
-        </nav>
-    </div>
-
+    <nav>
+        <ul class="pagination justify-content-center" id="pagination"></ul>
+    </nav>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
 <script>
-// ===========================
-// 1. LOAD DỮ LIỆU TỪ API MỚI
-// ===========================
 let allData = [];
 let filteredData = [];
-let perPage = 20;
+let perPage = 10;
 let currentPage = 1;
 
 function loadData() {
     $.getJSON("/api/hocvien/list-with-lop", function(res) {
         if (res.status === "success") {
-
-            // CHỈ LẤY HỌC VIÊN ĐÃ XẾP LỚP
             allData = res.data.filter(hv => hv.LOP_ID);
-
             filteredData = allData;
-            renderTable();
+            renderCards();
             renderPagination();
         }
     });
 }
 
-
-// ===========================
-// 2. HIỂN THỊ BẢNG
-// ===========================
-function renderTable() {
+function renderCards() {
     let start = (currentPage - 1) * perPage;
     let end = start + perPage;
     let pageData = filteredData.slice(start, end);
 
-    let rows = "";
+    let html = "";
     pageData.forEach(hv => {
-
-        let thongTinLop = "Chưa xếp lớp";
-
-        if (hv.Thu) {
-            thongTinLop = `
-                <strong>Học thứ:</strong> ${hv.Thu}<br>
-                <strong>Giáo viên:</strong> ${hv.GiaoVien ?? ""}<br>
-                <strong>Giờ học:</strong> ${hv.GioBatDau} → ${hv.GioKetThuc}<br>
-                <strong>Số buổi/tuần:</strong> ${hv.BuoiTrongTuan}<br>
-                <strong>Cấp độ:</strong> ${hv.MaCD ?? 'Không rõ'}
-            `;
-        }
-
-        let buttonHtml = "";
-
-if (hv.LOP_ID) {
-    buttonHtml = `
-        <a href="/lop/chitiet/${hv.LOP_ID}/hocvien" class="btn btn-info btn-sm mt-2">
-            Xem học viên trong lớp
-        </a>
-    `;
-} else {
-    buttonHtml = `
-        <a href="/hocvien/${hv.HV_ID}/xep-lop" class="btn btn-success btn-sm mt-2">
-            Xếp lớp
-        </a>
-    `;
-}
-
-rows += `
-<tr>
-    <td>${hv.HV_ID}</td>
-    <td>${hv.HoTen}</td>
-    <td>
-        ${thongTinLop}
-        <div class="mt-2">${buttonHtml}</div>
-    </td>
-    <td>${hv.CheDoGiamGia ?? ""}</td>
-    <td>
-        <a href="/hocvien/chitiet/${hv.HV_ID}" class="btn btn-info btn-sm">Chi tiết</a>
-        <a href="/hocvien/sua/${hv.HV_ID}" class="btn btn-warning btn-sm">Sửa</a>
-    </td>
-</tr>
-`;
+        html += `
+            <div class="card card-student">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center mb-2">
+    <div class="me-3" style="width:48px; height:48px; border-radius:50%; overflow:hidden;">
+        <img src="/static/avatar_${hv.GioiTinh === 'Nam' ? 'male' : 'female'}.png" style="width:100%; height:100%; object-fit:cover;" />
+    </div>
+    <h5 class="text-primary fw-bold mb-0">${hv.HoTen}</h5>
+</div>
+                        <div class="badge badge-info-custom">Mã HV: ${hv.HV_ID}</div>
+                        <p class="mt-2 mb-1"><i class="fa-solid fa-school"></i> Lớp: ${hv.LOP_ID}</p>
+                        <p class="mb-1"><i class="fa-regular fa-calendar"></i> Thứ: ${hv.Thu ?? "?"}</p>
+                        <p class="mb-1"><i class="fa-regular fa-clock"></i> Giờ: ${hv.GioBatDau} - ${hv.GioKetThuc}</p>
+                        <p class="mb-1"><i class="fa-solid fa-user"></i> Giáo viên: ${hv.GiaoVien ?? "Không rõ"}</p>
+                        <p class="mb-1"><i class="fa-solid fa-tag"></i> Giảm giá: ${hv.CheDoGiamGia ?? "Không"}</p>
+                    </div>
+                    <div class="student-actions text-end">
+                        <a href="/hocvien/chitiet/${hv.HV_ID}" class="btn btn-info btn-sm">Chi tiết</a>
+                        <a href="/hocvien/sua/${hv.HV_ID}" class="btn btn-warning btn-sm">Sửa</a>
+                    </div>
+                </div>
+            </div>
+        `;
     });
 
-    $("#hvTableBody").html(rows);
+    document.getElementById("studentList").innerHTML = html;
 }
 
-// ===========================
-// 3. PHÂN TRANG
-// ===========================
 function renderPagination() {
     let totalPages = Math.ceil(filteredData.length / perPage);
     let html = "";
 
     if (totalPages <= 1) {
-        $("#pagination").html("");
+        document.getElementById("pagination").innerHTML = "";
         return;
     }
 
@@ -165,57 +142,85 @@ function renderPagination() {
         </li>
     `;
 
-    $("#pagination").html(html);
+    document.getElementById("pagination").innerHTML = html;
 }
 
 function goPage(p) {
     currentPage = p;
-    renderTable();
+    renderCards();
     renderPagination();
 }
 
-// ===========================
-// 4. TÌM KIẾM
-// ===========================
 function removeVietnamese(str) {
     return str
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "D");
+        .replace(/đ/g, "d").replace(/Đ/g, "D");
 }
 
 function applyFilter() {
     let text = removeVietnamese($("#searchText").val().toLowerCase());
 
     filteredData = allData.filter(hv => {
-        let hoTen        = removeVietnamese(hv.HoTen.toLowerCase());
-        let giaoVien     = removeVietnamese((hv.GiaoVien ?? "").toLowerCase());
-        let thu          = removeVietnamese((hv.Thu ?? "").toLowerCase());
-        let giamGia      = removeVietnamese((hv.CheDoGiamGia ?? "").toLowerCase());
+        let hoTen = removeVietnamese(hv.HoTen.toLowerCase());
+        let giaoVien = removeVietnamese((hv.GiaoVien ?? "").toLowerCase());
+        let thu = removeVietnamese((hv.Thu ?? "").toLowerCase());
+        let giamGia = removeVietnamese((hv.CheDoGiamGia ?? "").toLowerCase());
 
-        let matchText =
+        return (
             hoTen.includes(text) ||
             giaoVien.includes(text) ||
             thu.includes(text) ||
-            giamGia.includes(text);
-
-        return matchText;
+            giamGia.includes(text)
+        );
     });
 
     currentPage = 1;
-    renderTable();
+    renderCards();
     renderPagination();
 }
 
-
 $("#searchText").on("input", applyFilter);
 
-// ===========================
-// 5. KHỞI TẠO
-// ===========================
 loadData();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+<script>
+document.querySelector("#formEditHV").addEventListener("submit", function(e) {
+    e.preventDefault(); // chặn submit tạm
+
+    let phone = document.querySelector("input[name='DienThoai']").value.trim();
+    let ngaysinh = document.querySelector("input[name='NgaySinh']").value.trim();
+
+    // Validate số điện thoại
+    if (!/^[0-9]{10}$/.test(phone)) {
+        Swal.fire("Sai định dạng!", "Số điện thoại phải có 10 số.", "error");
+        return;
+    }
+
+    // Validate ngày sinh dd/mm/yyyy
+    if (!/^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(ngaysinh)) {
+        Swal.fire("Sai định dạng!", "Ngày sinh phải dạng dd/mm/yyyy.", "error");
+        return;
+    }
+
+    Swal.fire({
+        title: "Xác nhận cập nhật?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Cập nhật",
+        cancelButtonText: "Hủy"
+    }).then(result => {
+        if (result.isConfirmed) {
+            e.target.submit(); // submit thật
+        }
+    });
+});
+flatpickr("input[name='NgaySinh']", {
+    dateFormat: "d/m/Y",
+    allowInput: true
+});
 </script>
 
 {% endblock %}

@@ -49,3 +49,12 @@ class HocVienController:
     def add_hocvien(data):
         invalidate("hocvien_all")   # xóa cache cũ
         return HocVien.add_hocvien(data)
+    
+    @staticmethod
+    def update(hv_id, data):
+        from services.cache_service import invalidate
+
+        invalidate(f"hocvien_{hv_id}")
+        invalidate("hocvien_all")
+
+        return HocVien.update(hv_id, data)

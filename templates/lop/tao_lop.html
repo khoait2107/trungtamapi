@@ -10,7 +10,7 @@ Tạo lớp học mới
     <i class="fa-solid fa-plus-circle"></i> Tạo lớp mới
 </h3>
 
-<form method="POST" action="/lop/tao">
+<form id="formTaoLop" method="POST" action="/lop/tao">
     <div class="row mb-3">
 
        
@@ -72,5 +72,27 @@ Tạo lớp học mới
     <button type="submit" class="btn btn-primary">Tạo lớp</button>
     <a href="/lop" class="btn btn-secondary">Quay lại</a>
 </form>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+document.getElementById("formTaoLop").addEventListener("submit", function(e) {
+    e.preventDefault(); // chặn submit thật
+
+    Swal.fire({
+        title: "Tạo lớp học mới?",
+        text: "Bạn có chắc chắn muốn tạo lớp này không?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#007AFF",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: "Tạo lớp",
+        cancelButtonText: "Hủy"
+    }).then((result) => {
+        if (result.isConfirmed) {
+            e.target.submit(); // Submit thật
+        }
+    });
+});
+</script>
 
 {% endblock %}

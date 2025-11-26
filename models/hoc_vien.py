@@ -200,3 +200,43 @@ class HocVien:
 
         columns = [col[0] for col in cur.description]
         return [dict(zip(columns, row)) for row in rows]
+
+    @staticmethod
+    def update(hv_id, data):
+        conn = get_db()
+        cur = conn.cursor()
+
+        sql = """
+            UPDATE HOC_VIEN SET
+                HoTen = ?, 
+                NgaySinh = ?, 
+                GioiTinh = ?, 
+                DienThoai = ?, 
+                DiaChi = ?, 
+                Truong = ?, 
+                LopChinhQuy = ?, 
+                CoSo = ?, 
+                NgayBatDau = ?, 
+                CheDoGiamGia = ?, 
+                TinhTrang = ?
+            WHERE HV_ID = ?
+        """
+
+        params = (
+            data.get("HoTen"),
+            data.get("NgaySinh"),
+            data.get("GioiTinh"),
+            data.get("DienThoai"),
+            data.get("DiaChi"),
+            data.get("Truong"),
+            data.get("LopChinhQuy"),
+            data.get("CoSo"),
+            data.get("NgayBatDau"),
+            data.get("CheDoGiamGia"),
+            data.get("TinhTrang"),
+            hv_id
+        )
+
+        cur.execute(sql, params)
+        conn.commit()
+        return True

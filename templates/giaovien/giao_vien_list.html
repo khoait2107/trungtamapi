@@ -1,0 +1,182 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.card-teacher {
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    padding: 18px;
+    margin-bottom: 18px;
+}
+.card-teacher:hover {
+    transform: translateY(-3px);
+    transition: 0.2s;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+}
+.teacher-actions a {
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    margin-right: 6px;
+    background: #007AFF;
+    color: white !important;
+    border: none;
+    transition: 0.2s;
+}
+.teacher-actions a:hover {
+    background: #0A84FF;
+    transform: translateY(-2px);
+}
+.badge-info-custom {
+    background: #2d98da;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+</style>
+
+<div class="container-fluid px-4">
+
+    <h3 class="text-primary mb-4">
+        <i class="fa-solid fa-chalkboard-teacher"></i> Danh sách giáo viên
+    </h3>
+
+    <div class="card mb-3">
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <input id="searchText" class="form-control" placeholder="Tìm theo tên / SĐT / chuyên môn ...">
+            </div>
+        </div>
+    </div>
+
+    <div id="teacherList"></div>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+let allData = [];
+let filteredData = [];
+
+function loadData() {
+    $.getJSON("/api/giaovien/list", function(res) {
+        if (res.status === "success") {
+            allData = res.data;
+            filteredData = allData;
+            renderCards();
+        }
+    });
+}
+
+function renderCards() {
+    let html = "";
+
+    filteredData.forEach(gv => {
+
+        html += `
+            <div class="card card-teacher">
+                <div class="d-flex justify-content-between">
+
+                    <div>
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="me-3" style="width:48px; height:48px; border-radius:50%; overflow:hidden;">
+                                <img src="/static/teacher_${gv.GioiTinh === 'Nam' ? 'male' : 'female'}.png"
+                                     style="width:100%; height:100%; object-fit:cover;">
+                            </div>
+                            <h5 class="text-primary fw-bold mb-0">${gv.MaGV}</h5>
+                        </div>
+
+                        <div class="badge badge-info-custom">Mã GV: ${gv.GV_ID}</div>
+
+                        <p class="mt-2 mb-1"><i class="fa-solid fa-phone"></i> ${gv.DienThoai ?? ""}</p>
+                        <p class="mb-1"><i class="fa-solid fa-location-dot"></i> ${gv.DiaChi ?? ""}</p>
+                        <p class="mb-1"><i class="fa-solid fa-medal"></i> Chuyên môn: ${gv.ChuyenMon ?? ""}</p>
+                        <p class="mb-1"><i class="fa-regular fa-file-lines"></i> Ghi chú: ${gv.GhiChu ?? ""}</p>
+                    </div>
+
+                    <div class="teacher-actions text-end">
+                        <a href="/giaovien/chitiet/${gv.GV_ID}" class="btn btn-info btn-sm">Chi tiết</a>
+                        <a href="/giaovien/sua/${gv.GV_ID}" class="btn btn-warning btn-sm">Sửa</a>
+                        <a href="#" onclick="xoaGiaoVien(${gv.GV_ID})" class="btn btn-danger btn-sm">Xóa</a>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+    document.getElementById("teacherList").innerHTML = html;
+}
+
+function removeVietnamese(str) {
+    return str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d").replace(/Đ/g, "D");
+}
+
+$("#searchText").on("input", function () {
+    let text = removeVietnamese($(this).val().toLowerCase());
+
+    filteredData = allData.filter(gv =>
+        removeVietnamese(gv.TenGV.toLowerCase()).includes(text) ||
+        (gv.DienThoai ?? "").includes(text) ||
+        removeVietnamese((gv.ChuyenMon ?? "").toLowerCase()).includes(text)
+    );
+
+    renderCards();
+});
+
+loadData();
+</script>
+
+<!-- SweetAlert2 delete -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+function xoaGiaoVien(id) {
+    Swal.fire({
+        title: "Xóa giáo viên?",
+        text: "Hành động này không thể hoàn tác!",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d63031",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: "Xóa",
+        cancelButtonText: "Hủy"
+    }).then(result => {
+        if (result.isConfirmed) {
+
+            // Gọi API DELETE
+            $.ajax({
+                url: `/api/giaovien/xoa/${id}`,
+                type: "DELETE",
+                success: function (res) {
+                    if (res.status === "success") {
+
+                        Swal.fire({
+                            icon: "success",
+                            title: "Đã xóa!",
+                            text: "Giáo viên đã được xóa thành công.",
+                            timer: 1200,
+                            showConfirmButton: false
+                        });
+
+                        // Load lại danh sách
+                        loadData();
+                    } 
+                    else {
+                        Swal.fire("Lỗi!", res.message, "error");
+                    }
+                },
+                error: function () {
+                    Swal.fire("Lỗi!", "Không thể xóa giáo viên.", "error");
+                }
+            });
+
+        }
+    });
+}
+
+</script>
+{% endblock %}
