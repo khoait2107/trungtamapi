@@ -1,0 +1,223 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.info-card {
+    border-radius: 16px;
+    padding: 18px;
+    background: #ffffffcc;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+}
+.timeline {
+    list-style:none;
+    padding-left:15px;
+    border-left:2px solid #d0d0d0;
+}
+.timeline li {
+    margin-bottom:15px;
+    position:relative;
+}
+.timeline li::before {
+    content:"";
+    width:12px; height:12px;
+    border-radius:50%;
+    background:#007aff;
+    position:absolute;
+    left:-7px; top:4px;
+}
+.badge-status {
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+.badge-green { background:#34c759; color:white; }
+.badge-red { background:#ff3b30; color:white; }
+.badge-yellow { background:#ffcc00; color:black; }
+</style>
+
+<div class="container mt-4">
+
+    <h3 class="fw-bold mb-3">💰 Chi tiết học phí: {{ hv.HoTen }}</h3>
+
+    <!-- THÔNG TIN HỌC VIÊN -->
+    <div class="info-card">
+        <h5 class="fw-bold mb-3">Thông tin học viên</h5>
+
+        <div class="row">
+            <div class="col-md-4">
+                <label class="text-muted">Họ tên</label>
+                <div class="fw-semibold">{{ hv.HoTen }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="text-muted">Mã HV</label>
+                <div class="fw-semibold">{{ hv.MaHV }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="text-muted">Lớp đang học</label>
+                <div class="fw-semibold">{{ lop.TenLop }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- THÔNG TIN HỌC PHÍ -->
+    <div class="info-card">
+        <h5 class="fw-bold mb-3">Tình trạng học phí</h5>
+
+        <div class="row mb-2">
+            <div class="col-md-3">
+                <label class="text-muted">Tổng buổi</label>
+                <div class="fw-semibold">{{ hp.TongBuoi }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="text-muted">Đã học</label>
+                <div class="fw-semibold">{{ hp.BuoiDaHoc }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="text-muted">Còn lại</label>
+                <div class="fw-semibold">{{ hp.BuoiConLai }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="text-muted">Trạng thái</label>
+                {% if hp.BuoiConLai <= 0 %}
+                    <span class="badge-status badge-red">Hết học phí</span>
+                {% elif hp.BuoiConLai <= 3 %}
+                    <span class="badge-status badge-yellow">Sắp hết</span>
+                {% else %}
+                    <span class="badge-status badge-green">Còn buổi</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="row mt-3">
+    <div class="col-md-3">
+        <label class="text-muted">Ngày bắt đầu</label>
+        <div class="fw-semibold">{{ hp.NgayBatDau or "—" }}</div>
+    </div>
+
+    <div class="col-md-3">
+        <label class="text-muted">Ngày kết thúc</label>
+        <div class="fw-semibold">{{ hp.NgayKetThuc or "—" }}</div>
+    </div>
+
+    <div class="col-md-3">
+        <label class="text-muted">Còn lại (ngày)</label>
+        {% if hp.NgayKetThuc %}
+            {% set today = dateutil.parser.parse(loop.current_date|string) if false else None %}
+            {% set days_left = ((hp.NgayKetThuc | todatetime) - (now() | todatetime)).days %}
+            <div class="fw-semibold">
+                {{ days_left }} ngày
+            </div>
+        {% else %}
+            <div class="fw-semibold">—</div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-3">
+        <label class="text-muted">Lịch học</label><br>
+        <a href="/hocphi/lich-hoc/{{ hv.HV_ID }}/{{ lop.LOP_ID }}" class="btn btn-outline-primary btn-sm">
+            Xem lịch học →
+        </a>
+    </div>
+</div>
+
+        <button class="btn btn-primary mt-3" onclick="openHocPhiModal()">
+            ➕ Gia hạn học phí
+        </button>
+    </div>
+
+    <!-- LỊCH SỬ ĐÓNG HỌC PHÍ -->
+    <div class="info-card">
+        <h5 class="fw-bold mb-3">🕓 Lịch sử đóng học phí</h5>
+
+        {% if lichsu|length == 0 %}
+            <div class="text-muted">Không có dữ liệu.</div>
+        {% else %}
+            <ul class="timeline">
+                {% for ls in lichsu %}
+                <li>
+                    <div class="fw-semibold">{{ ls.NgayDong }}</div>
+                    <div>{{ ls.SoTuan }} tuần — {{ ls.SoBuoiMotTuan }} buổi/tuần</div>
+                    <div class="text-muted small">Ghi chú: {{ ls.GhiChu or "—" }}</div>
+                </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+
+</div>
+
+
+<!-- MODAL THU HỌC PHÍ -->
+<div class="modal fade" id="hocphiModal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 18px;">
+            <div class="modal-header">
+                <h5 class="modal-title">Gia hạn học phí</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="mb-3">
+                    <label>Số tuần</label>
+                    <input type="number" id="SoTuan" class="form-control">
+                </div>
+
+                <div class="mb-3">
+                    <label>Số buổi / tuần</label>
+                    <input type="number" id="SoBuoiMotTuan" class="form-control">
+                </div>
+
+                <div class="mb-3">
+                    <label>Ghi chú</label>
+                    <textarea id="GhiChu" class="form-control"></textarea>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-primary" onclick="saveHocPhi()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let modal;
+document.addEventListener("DOMContentLoaded", () => {
+    modal = new bootstrap.Modal(document.getElementById("hocphiModal"));
+});
+
+function openHocPhiModal() {
+    modal.show();
+}
+
+async function saveHocPhi() {
+    let data = {
+        SoTuan: document.getElementById("SoTuan").value,
+        SoBuoiMotTuan: document.getElementById("SoBuoiMotTuan").value,
+        GhiChu: document.getElementById("GhiChu").value,
+        NgayDong: new Date().toISOString().slice(0, 10)   // <-- thêm dòng này
+    };
+
+    let res = await fetch("/api/hocphi/them/{{ hv.HV_ID }}/{{ lop.LOP_ID }}", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify(data)
+    });
+
+    let js = await res.json();
+    Swal.fire("Thành công!", js.message, "success").then(()=>{
+        location.reload();
+    });
+}
+</script>
+
+{% endblock %}

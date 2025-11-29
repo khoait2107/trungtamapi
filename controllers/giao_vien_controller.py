@@ -1,4 +1,5 @@
 from models.giao_vien import GiaoVien
+from models.lop_hoc import LopHoc
 from services.cache_service import invalidate
 import datetime
 
@@ -40,3 +41,31 @@ class GiaoVienController:
             "danh_sach_lop": danh_sach_lop,
             "lich_tuan": lich_tuan
         }
+    @staticmethod
+    def get_lich_tuan(gv_id):
+        return GiaoVien.get_lich_tuan(gv_id)
+    
+    @staticmethod
+    def giao_vien_chua_phan_cong():
+        return GiaoVien.giao_vien_chua_phan_cong()
+
+    @staticmethod
+    def lop_chua_co_gv():
+        return LopHoc.lop_chua_co_gv()
+
+    @staticmethod
+    def giao_vien_kha_dung_theo_ca(ca_id):
+        return GiaoVien.giao_vien_kha_dung_theo_ca(ca_id)
+    @staticmethod
+    def phan_cong(gv_id, lop_id):
+        # Nếu giáo viên đã dạy lớp khác trong cùng CA_ID => báo lỗi
+        if LopHoc.giao_vien_bi_trung_ca(gv_id, lop_id):
+            return {
+                "status": "error",
+                "message": "Giáo viên đã có lớp trong cùng ca học, không thể phân công thêm."
+            }
+
+        LopHoc.phan_cong_giao_vien(gv_id, lop_id)
+        return {"status": "success", "message": "Phân công thành công"}
+
+

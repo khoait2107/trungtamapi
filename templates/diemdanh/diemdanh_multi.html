@@ -9,7 +9,8 @@
 <div class="accordion" id="accDiemDanh">
 
     {% for lop in ds_lop %}
-    <div class="accordion-item mb-2">
+    <div class="accordion-item mb-2" id="lop-item-{{ lop.LOP_ID }}">
+
 
         <!-- HEADER -->
         <h2 class="accordion-header" id="heading{{ lop.LOP_ID }}">
@@ -109,6 +110,31 @@ document.querySelectorAll(".ddForm").forEach(form => {
         });
     };
 
+});
+
+// TỰ ĐỘNG MỞ ACCORDION CHO LỚP ĐƯỢC CHỌN TỪ CHI_TIET_LOP
+document.addEventListener("DOMContentLoaded", function () {
+    const params = new URLSearchParams(window.location.search);
+    const lopID = params.get("lop_id");
+
+    if (lopID) {
+        // Accordion collapse ID
+        const collapseID = `lop${lopID}`;
+        const collapseEl = document.getElementById(collapseID);
+        const itemEl = document.getElementById(`lop-item-${lopID}`);
+
+        // 1) Mở accordion của lớp
+        if (collapseEl && !collapseEl.classList.contains("show")) {
+            let acc = new bootstrap.Collapse(collapseEl, { toggle: true });
+        }
+
+        // 2) Scroll đến lớp đó
+        if (itemEl) {
+            itemEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            itemEl.style.background = "#fff3cd"; // highlight
+            setTimeout(() => itemEl.style.background = "transparent", 1500);
+        }
+    }
 });
 </script>
 

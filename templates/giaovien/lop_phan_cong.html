@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+{% block title %}Phân công giáo viên{% endblock %}
+
+{% block content %}
+
+<h3>Phân công giáo viên cho lớp {{ lop.ten_lop }}</h3>
+
+<div>
+    <label><b>Ca học:</b> {{ lop.ca_hoc_id }}</label>
+</div>
+
+<hr>
+
+<div>
+    <label for="giao_vien_select"><b>Chọn giáo viên phù hợp:</b></label>
+    <select id="giao_vien_select" class="form-control"></select>
+</div>
+
+<br>
+
+<button class="btn btn-primary" onclick="phanCongGiaoVien()">Phân công</button>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        loadGiaoVien();
+    });
+
+    function loadGiaoVien() {
+        fetch(`/api/giaovien/kha-dung?ca_hoc_id={{ lop.ca_hoc_id }}`)
+        .then(res => res.json())
+        .then(data => {
+            let html = "";
+            data.forEach(gv => {
+                html += `<option value="${gv.giao_vien_id}">${gv.ten_giao_vien}</option>`;
+            });
+            document.getElementById("giao_vien_select").innerHTML = html;
+        });
+    }
+
+    function phanCongGiaoVien() {
+        let gv_id = document.getElementById("giao_vien_select").value;
+
+        fetch("/api/lop/phancong", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                lop_id: {{ lop.lop_id }},
+                giao_vien_id: gv_id
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status == "success") {
+                alert("Phân công thành công!");
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        });
+    }
+</script>
+
+{% endblock %}

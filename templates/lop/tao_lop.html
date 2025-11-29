@@ -12,17 +12,15 @@ Tạo lớp học mới
 
 <form id="formTaoLop" method="POST" action="/lop/tao">
     <div class="row mb-3">
-
-       
-
         <div class="col-md-4">
             <label class="form-label">Cấp độ</label>
-            <select name="CAPDO_ID" class="form-control" required>
-                <option value="">-- Chọn cấp độ --</option>
-                {% for cd in ds_capdo %}
-                <option value="{{ cd.CAPDO_ID }}">{{ cd.MaCD }}</option>
-                {% endfor %}
-            </select>
+            <select id="selCapDo" name="CAPDO_ID" class="form-control" required>
+            {% for cd in ds_capdo %}
+            <option value="{{ cd.CAPDO_ID }}" data-macd="{{ cd.MaCD }}">
+                {{ cd.MaCD }}
+            </option>
+            {% endfor %}
+        </select>
         </div>
 
         <div class="col-md-4">
@@ -34,50 +32,63 @@ Tạo lớp học mới
                 {% endfor %}
             </select>
         </div>
-
+    <div class="col-md-4">
+           <label class="form-label">Ngày khai giảng</label>
+            <input type="text" name="NgayKhaiGiang" id="NgayKhaiGiang" class="form-control" required>
+        </div>
     </div>
 
     <div class="row mb-3">
 
         <div class="col-md-4">
             <label class="form-label">Ca học</label>
-            <select name="CA_ID" class="form-control" required>
-                <option value="">-- Chọn ca học --</option>
-                {% for ca in ds_ca %}
-                <option value="{{ ca.CA_ID }}">
-                    {{ ca.Thu }} ({{ ca.GioBatDau }} - {{ ca.GioKetThuc }})
-                </option>
-                {% endfor %}
-            </select>
+            <select id="selCa" name="CA_ID" class="form-control" required>
+            {% for ca in ds_ca %}
+            <option value="{{ ca.CA_ID }}"
+                    data-thu="{{ ca.Thu }}"
+                    data-gbd="{{ ca.GioBatDau }}"
+                    data-gkt="{{ ca.GioKetThuc }}">
+                {{ ca.Thu }} ({{ ca.GioBatDau }} - {{ ca.GioKetThuc }})
+            </option>
+            {% endfor %}
+        </select>
+
         </div>
 
         <div class="col-md-4">
             <label class="form-label">Giáo viên</label>
-            <select name="GV_ID" class="form-control" required>
-                {% for gv in ds_gv %}
-                <option value="{{ gv.GV_ID }}">
-                    {{ gv.MaGV }} - {{ gv.TenGV }}
-                </option>
-                {% endfor %}
-            </select>
+            <input class="form-control" value="(Sẽ phân công sau)" disabled>
         </div>
 
         <div class="col-md-4">
             <label class="form-label">Ghi chú</label>
             <input type="text" name="GhiChu" class="form-control">
+            <input type="hidden" id="TenLop" name="TenLop">
+
         </div>
 
     </div>
-
-    <button type="submit" class="btn btn-primary">Tạo lớp</button>
+    <button type="submit" class="btn btn-primary" onclick="taoTenLop()">
+    Tạo lớp
+</button>
     <a href="/lop" class="btn btn-secondary">Quay lại</a>
 </form>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
+    // Tự động set ngày hiện tại dạng dd/mm/yyyy
+document.addEventListener("DOMContentLoaded", () => {
+    const today = new Date();
+    const dd = String(today.getDate()).padStart(2, '0');
+    const mm = String(today.getMonth() + 1).padStart(2, '0'); // tháng từ 0–11
+    const yyyy = today.getFullYear();
+
+    document.getElementById("NgayKhaiGiang").value = `${dd}/${mm}/${yyyy}`;
+});
+
 document.getElementById("formTaoLop").addEventListener("submit", function(e) {
     e.preventDefault(); // chặn submit thật
-
+    taoTenLop();
     Swal.fire({
         title: "Tạo lớp học mới?",
         text: "Bạn có chắc chắn muốn tạo lớp này không?",
@@ -93,6 +104,21 @@ document.getElementById("formTaoLop").addEventListener("submit", function(e) {
         }
     });
 });
+
+function taoTenLop() {
+    const ca = document.querySelector("#selCa option:checked");
+    const capdo = document.querySelector("#selCapDo option:checked");
+    const gv = document.querySelector("#selGV option:checked");
+
+    const tenLop =
+    `${ca.dataset.thu}_${capdo.dataset.macd}_${ca.dataset.gbd}-${ca.dataset.gkt}`;
+
+
+    document.getElementById("TenLop").value = tenLop;
+}
+
+
+
 </script>
 
 {% endblock %}

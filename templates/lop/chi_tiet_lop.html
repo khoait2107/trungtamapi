@@ -1,0 +1,198 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.info-card {
+    border-radius: 16px;
+    padding: 20px;
+    background: #ffffffcc;
+    backdrop-filter: blur(12px);
+    box-shadow: 0px 4px 18px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+}
+
+/* Badge */
+.badge-level {
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: #007aff;
+    color: white;
+    font-size: 14px;
+}
+
+/* Timeline */
+.timeline {
+    list-style: none;
+    padding-left: 20px;
+    border-left: 2px solid #d1d1d1;
+}
+.timeline li {
+    margin-bottom: 18px;
+    position: relative;
+}
+.timeline li::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    background: #007aff;
+    border-radius: 50%;
+}
+.time {
+    font-size: 13px;
+    color: #777;
+}
+</style>
+
+<div class="container mt-4">
+
+    <h3 class="fw-bold mb-4">📘 Chi tiết lớp: {{ lop.TenLop }}</h3>
+
+    <!-- THÔNG TIN CHUNG -->
+    <div class="info-card">
+        <h5 class="fw-bold mb-3">Thông tin lớp học</h5>
+
+        <div class="row">
+            <div class="col-md-4">
+                <label class="text-muted">Tên lớp</label>
+                <div class="fw-semibold">{{ lop.TenLop }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="text-muted">Cấp độ</label>
+                <div><span class="badge-level">{{ lop.MaCD }}</span></div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="text-muted">Cơ sở</label>
+                <div class="fw-semibold">{{ lop.TenCoSo }}</div>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="row mt-2">
+            <div class="col-md-4">
+                <label class="text-muted">Ngày khai giảng</label>
+                <div class="fw-semibold">{{ lop.NgayKhaiGiang }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="text-muted">Số buổi</label>
+                <div class="fw-semibold">{{ lop.SoBuoi }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="text-muted">Sĩ số hiện tại</label>
+                <div class="fw-semibold">{{ lop.SiSo }}</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- GIÁO VIÊN & LỊCH HỌC -->
+    <div class="info-card">
+
+        <h5 class="fw-bold mb-3">Giáo viên & Lịch học</h5>
+
+        <div class="row">
+
+            <div class="col-md-6">
+                <label class="text-muted">Giáo viên phụ trách</label>
+                <div class="fw-semibold">
+                    {% if lop.MaGV %}
+                        {{ lop.MaGV }} — {{ lop.TenGV }}
+                    {% else %}
+                        <span class="text-danger">Chưa có giáo viên</span>
+                    {% endif %}
+                </div>
+
+                <a href="/giaovien/thay-gv?lop_id={{ lop.LOP_ID }}" class="btn btn-sm btn-outline-primary mt-2">
+                    🔁 Thay giáo viên
+                </a>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted">Lịch học</label>
+                <div class="fw-semibold">
+                    {{ lop.Thu }} — {{ lop.GioBatDau }} → {{ lop.GioKetThuc }}
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- LỊCH SỬ THAY GIÁO VIÊN -->
+    <div class="info-card">
+
+        <h5 class="fw-bold mb-3">🕓 Lịch sử thay giáo viên</h5>
+
+        {% if lichsu|length == 0 %}
+            <div class="text-muted">Chưa có thay đổi giáo viên nào.</div>
+        {% else %}
+            <ul class="timeline">
+                {% for item in lichsu %}
+                <li>
+                    <div class="time">{{ item.NGAY_THAY }}</div>
+                    <div>
+                        <b>{{ item.TenGVCu or "(Chưa có)" }}</b> → <b>{{ item.TenGVMoi }}</b>
+                        {% if item.LY_DO %}
+                            <div class="text-muted small">{{ item.LY_DO }}</div>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+
+    <!-- CÁC CHỨC NĂNG LIÊN QUAN -->
+    <div class="info-card">
+        <h5 class="fw-bold mb-3">Chức năng</h5>
+
+        <a href="/lop/{{ lop.LOP_ID }}/hocvien" class="btn btn-outline-dark me-2">👥 Xem danh sách học viên</a>
+
+        <button class="btn btn-outline-primary me-2" onclick="diemDanh({{ lop.LOP_ID }})">
+            📅 Điểm danh
+        </button>
+
+
+        <a href="/giaovien/thay-gv?lop_id={{ lop.LOP_ID }}" class="btn btn-outline-warning">🔁 Thay giáo viên</a>
+    </div>
+
+</div>
+
+<script>
+
+function diemDanh(lopID) {
+    const today = new Date().toISOString().slice(0, 10);
+
+    fetch(`/api/buoi-hoc/check-today/${lopID}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "exists") {
+                // Chuyển đến điểm danh nhiều lớp trong ngày
+                window.location.href = `/diemdanh/multi/${today}?lop_id=${lopID}`;
+            } else {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Chưa tạo buổi học hôm nay",
+                    text: "Bạn có muốn tạo buổi học hôm nay không?",
+                    showCancelButton: true,
+                    confirmButtonText: "Tạo buổi",
+                    cancelButtonText: "Hủy"
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        window.location.href = `/buoi-hoc/tao?lop_id=${lopID}&ngay=${today}`;
+                    }
+                });
+            }
+        });
+}
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{% endblock %}

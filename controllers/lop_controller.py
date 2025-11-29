@@ -8,8 +8,16 @@ class LopController:
         return LopHoc.get_all()
 
     @staticmethod
-    def get_lop(lop_id: int):
+    def get_lop(lop_id):
+        lop = LopHoc.get(lop_id)
+        lich_su = LopHoc.lich_su_gv(lop_id)
+        return lop, lich_su
+    
+    @staticmethod
+    def get_lop_info(lop_id):
+        """Trả về thông tin lớp dạng DICT (đúng cấu trúc)"""
         return LopHoc.get(lop_id)
+
 
     @staticmethod
     def hocvien_trong_lop(lop_id):
@@ -33,15 +41,22 @@ class LopController:
     
     @staticmethod
     def tao_lop(form):
+    
+        # Convert dd/mm/yyyy -> yyyy-mm-dd
+        ngay = form.get("NgayKhaiGiang")   # vd: 27/11/2025
+        d, m, y = ngay.split("/")
+        ngay_sql = f"{y}-{m}-{d}"
+
         data = {
             "TenLop": form.get("TenLop"),
             "CAPDO_ID": form.get("CAPDO_ID"),
             "COSO_ID": form.get("COSO_ID"),
             "CA_ID": form.get("CA_ID"),
-            "GV_ID": form.get("GV_ID"),
+            "NgayKhaiGiang": ngay_sql,   # dùng yyyy-mm-dd
             "GhiChu": form.get("GhiChu"),
         }
         return LopHoc.insert(data)
+
 
     @staticmethod
     def ds_capdo():
@@ -63,5 +78,33 @@ class LopController:
     def buoi_cua_lop(lop_id):
         """Lấy danh sách buổi học của 1 lớp"""
         return LopHoc.get_buoi_by_lop(lop_id)
+    @staticmethod
+    def thay_gv(lop_id, gv_id):
+        LopHoc.thay_giao_vien(lop_id, gv_id)
+        return {"status": "success", "message": "Đã thay giáo viên thành công"}
+    @staticmethod
+    def lop_dang_day():
+        return LopHoc.get_lop_dang_day()
+    
+    @staticmethod
+    def lop_chua_co_gv():
+        return LopHoc.lop_chua_co_gv()
+    @staticmethod
+    def dem_gv():
+        return LopHoc.dem_giao_vien()
+
+    @staticmethod
+    def dem_hocvien():
+        return LopHoc.dem_hoc_vien()
+
+    @staticmethod
+    def danh_sach_gv():
+        return LopHoc.ds_gv()
+    @staticmethod
+    def ds_hocvien_trong_lop(lop_id):
+        return LopHoc.get_hocvien(lop_id)
+
+
+
 
 

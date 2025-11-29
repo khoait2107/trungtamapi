@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, render_template
 from controllers.lop_controller import LopController
 from controllers.diem_danh_controller import DiemDanhController
+from controllers.cap_do_controller import CapDoController
 from flask import request, redirect
 
 
@@ -29,14 +30,57 @@ def api_hocvien_trong_lop(lop_id):
     data = LopController.hocvien_trong_lop(lop_id)
     return jsonify(data)
 
+@lop_api.route("/lop/thay-gv/<int:lop_id>", methods=["POST"])
+def api_thay_gv(lop_id):
+    gv_id = request.json.get("gv_id")
+    LopController.thay_giao_vien(lop_id, gv_id)
+
+    return {
+        "status": "success",
+        "message": "Thay giáo viên thành công!"
+    }
+
+@lop_api.route("/lop/dang-day")
+def api_lop_dang_day():
+    data = LopController.lop_dang_day()   # hàm bạn viết trong controller
+    return {"status": "success", "data": data}
+
+@lop_api.route("/lop/chua-co-gv")
+def api_lop_chua_co_gv():
+    data = LopController.lop_chua_co_gv()
+    return {"status": "success", "data": data}
+
+@lop_api.route("/lop/<int:lop_id>/hocvien/xoa", methods=["POST"])
+def api_xoa_hocvien(lop_id):
+    data = request.get_json()
+    hv_id = data.get("hv_id")
+
+    try:
+        LopController.xoa_hoc_vien(lop_id, hv_id)
+        return jsonify({"success": True})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)})
+
 
 # ===== PAGE =====
 @lop_page.route("/lop")
 def lop_danhsach():
-    data = LopController.list_lop()
-    return render_template("lop/list.html", ds=data)
+    ds = LopController.list_lop()               # danh sách lớp
+    danh_sach_gv = LopController.danh_sach_gv() # danh sách giáo viên
+    so_gv = LopController.dem_gv()              # tổng GV
+    tong_hocvien = LopController.dem_hocvien()  # tổng HV
+    capdo=CapDoController.get_all()
+    return render_template(
+        "lop/list.html",
+        ds=ds,
+        danh_sach_gv=danh_sach_gv,
+        so_gv=so_gv,
+        tong_hocvien=tong_hocvien,
+        capdo=capdo
+    )
 
-@lop_page.route("/lop/chitiet/<int:lop_id>/hocvien")
+
+@lop_page.route("/lop/<int:lop_id>/hocvien")
 def page_hocvien_trong_lop(lop_id):
     ds = LopController.hocvien_trong_lop(lop_id)
     lop_info = LopController.get_lop(lop_id)
@@ -45,13 +89,13 @@ def page_hocvien_trong_lop(lop_id):
                            lop_id=lop_id,
                            lop=lop_info)
 
-
 @lop_page.route("/lop/<int:lop_id>/them-hocvien", methods=["GET", "POST"])
 def lop_them_hocvien(lop_id):
     if request.method == "POST":
         hv_id = request.form.get("hv_id")
         LopController.them_hoc_vien_vao_lop(hv_id, lop_id)
-        return redirect(f"/lop/chitiet/{lop_id}/hocvien")
+        return redirect(f"/lop/{lop_id}/hocvien?new={hv_id}")
+
 
     ds_hv = LopController.hocvien_chua_co_lop(lop_id)
     return render_template("lop/them_hocvien.html", ds_hv=ds_hv, lop_id=lop_id)
@@ -76,14 +120,13 @@ def tao_lop():
     ds_capdo = LopController.ds_capdo()
     ds_coso  = LopController.ds_coso()
     ds_ca    = LopController.ds_ca()
-    ds_gv    = LopController.ds_gv()
 
     return render_template(
         "lop/tao_lop.html",
         ds_capdo=ds_capdo,
         ds_coso=ds_coso,
         ds_ca=ds_ca,
-        ds_gv=ds_gv
+    
     )
 
 @lop_page.route("/lop/<int:lop_id>/buoi-hoc")
@@ -121,3 +164,12 @@ def page_diemdanh_tonghop(lop_id):
                            ds_buoi=ds_buoi,
                            dd=data)
 
+@lop_page.route("/lop/chitiet/<int:lop_id>")
+def page_chi_tiet_lop(lop_id):
+    lop, lichsu = LopController.get_lop(lop_id)
+
+    return render_template(
+        "lop/chi_tiet_lop.html",
+        lop=lop,
+        lichsu=lichsu
+    )

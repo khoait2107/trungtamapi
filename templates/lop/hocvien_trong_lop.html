@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.page-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: #333;
+}
+
+.card-hv {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #e3e7ec;
+    margin-bottom: 15px;
+    transition: 0.2s;
+}
+.card-hv:hover {
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.badge-status {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 8px;
+}
+.st-active { background: #d5f3d5; color: #277a27; }
+.st-pause  { background: #fff3cd; color: #856404; }
+.st-stop   { background: #f8d7da; color: #842029; }
+
+.search-box {
+    border-radius: 10px;
+    padding: 9px 14px;
+    border: 1px solid #d0d7e5;
+}
+</style>
+
+
+<div class="container mt-3">
+
+    <h3 class="page-title">
+        👨‍🎓 Học viên trong lớp {{ lop.TenLop }}
+    </h3>
+
+    <!-- Thanh công cụ -->
+    <div class="card p-3 mt-3 mb-4">
+
+        <div class="row g-2">
+            <div class="col-md-4">
+                <input id="searchHV" type="text" class="form-control search-box"
+                       placeholder="🔍 Tìm học viên theo tên...">
+            </div>
+
+            <div class="col-md-4">
+                <select id="filterTT" class="form-control">
+                    <option value="">🔽 Lọc theo trạng thái</option>
+                    <option value="Đang học">Đang học</option>
+                    <option value="Nghỉ học">Nghỉ học</option>
+                    <option value="Bảo lưu">Bảo lưu</option>
+                </select>
+            </div>
+
+            <div class="col-md-4 text-end">
+                <a href="/hocvien/them?lop_id={{ lop.LOP_ID }}" class="btn btn-primary">
+                    ➕ Thêm học viên
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Danh sách học viên -->
+    <div class="row" id="hvContainer">
+        {% for hv in ds_hv %}
+        <div class="col-md-4 hv-item"
+            data-name="{{ hv.TenHV|lower }}"
+            data-status="{{ hv.TrangThai }}">
+
+            <div class="card-hv">
+                <div class="fw-bold">{{ hv.TenHV }}</div>
+
+                <div class="text-muted small mb-2">
+                    Sinh: {{ hv.NgaySinh }} • SDT: {{ hv.SDT }}
+                </div>
+
+                <span class="badge-status
+                    {% if hv.TrangThai=='Đang học' %}st-active{% endif %}
+                    {% if hv.TrangThai=='Bảo lưu' %}st-pause{% endif %}
+                    {% if hv.TrangThai=='Nghỉ học' %}st-stop{% endif %}
+                ">
+                    {{ hv.TrangThai }}
+                </span>
+
+                <div class="mt-3 d-flex justify-content-between">
+                    <a href="/hocvien/{{ hv.HV_ID }}/chitiet" class="btn btn-sm btn-outline-primary">
+                        Chi tiết
+                    </a>
+
+                    <button class="btn btn-sm btn-outline-danger"
+                            onclick="xoaHV({{ hv.HV_ID }})">
+                        Xóa
+                    </button>
+                </div>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+// ================== Tìm kiếm ==================
+document.getElementById("searchHV").onkeyup = function () {
+    applyFilters();
+};
+
+// ================== Lọc trạng thái ==================
+document.getElementById("filterTT").onchange = function () {
+    applyFilters();
+};
+
+function applyFilters() {
+    let keyword = document.getElementById("searchHV").value.toLowerCase();
+    let status = document.getElementById("filterTT").value;
+
+    document.querySelectorAll(".hv-item").forEach(item => {
+        let name = item.dataset.name;
+        let st = item.dataset.status;
+
+        let matchName = name.includes(keyword);
+        let matchStatus = status === "" || status === st;
+
+        item.style.display = (matchName && matchStatus) ? "" : "none";
+    });
+}
+
+// ================== Xóa học viên ==================
+function xoaHV(id) {
+    Swal.fire({
+        title: "Xóa học viên?",
+        text: "Bạn chắc chắn muốn xóa học viên này?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        confirmButtonText: "Xóa",
+        cancelButtonText: "Hủy",
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = `/hocvien/${id}/xoa`;
+        }
+    });
+}
+</script>
+
+{% endblock %}

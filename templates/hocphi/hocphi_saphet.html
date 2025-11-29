@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.card-fee {
+    padding: 16px;
+    border-radius: 16px;
+    background: #ffffffdd;
+    backdrop-filter: blur(10px);
+    box-shadow: 0px 4px 14px rgba(0,0,0,0.1);
+}
+.status-badge {
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+.badge-danger { background:#ff3b30; color:white; }
+.badge-warning { background:#ffcc00; color:black; }
+.badge-success { background:#34c759; color:white; }
+</style>
+
+<div class="container mt-4">
+    <h3 class="fw-bold mb-3">⚠ Học viên sắp hết học phí</h3>
+
+    <div class="row" id="feeContainer"></div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => loadFee());
+
+async function loadFee() {
+    let res = await fetch("/api/hocphi/sap-het");
+    let js = await res.json();
+
+    let html = "";
+    js.data.forEach(hv => {
+        html += `
+        <div class="col-md-4 mb-3">
+            <div class="card-fee">
+                <div class="fw-bold">${hv.TenHV}</div>
+                <div class="text-muted">${hv.TenLop}</div>
+
+                <div class="mt-2">
+                    Số buổi còn lại: <b>${hv.BuoiConLai}</b> / ${hv.TongBuoi}
+                </div>
+
+                <div class="mt-2">
+                    <span class="status-badge badge-warning">Sắp hết</span>
+                </div>
+
+                <a href="/hocphi/chitiet/${hv.HV_ID}" 
+                   class="btn btn-outline-primary btn-sm mt-3">
+                   Xem chi tiết
+                </a>
+            </div>
+        </div>`;
+    });
+
+    document.getElementById("feeContainer").innerHTML = html;
+}
+</script>
+
+{% endblock %}

@@ -1,6 +1,20 @@
 {% extends "layout.html" %}
 {% block content %}
+<style>
+    .highlight {
+    animation: glow 1.5s ease-out;
+    border: 2px solid #f1c40f !important;
+    border-radius: 6px !important;
+    background: #fff8d6 !important;
+}
 
+@keyframes glow {
+    0%   { box-shadow: 0 0 0px rgba(241,196,15,0.8); }
+    50%  { box-shadow: 0 0 12px rgba(241,196,15,0.9); }
+    100% { box-shadow: 0 0 0px rgba(241,196,15,0.8); }
+}
+
+</style>
 <div class="container-fluid px-4">
     <h3 class="text-primary mb-4">
         <i class="fa-solid fa-calendar-plus"></i> Tạo buổi học
@@ -37,7 +51,6 @@
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-
 let thuCuaLopDS = {};  // { LOP_ID : [weekday] }
 
 // ===============================
@@ -54,12 +67,11 @@ function convertThuToJS(thuStr) {
     }).filter(x => x !== null);
 }
 
-
 // ===============================
 // LOAD DANH SÁCH LỚP + ƯU TIÊN LỚP HÔM NAY
 // ===============================
 $(document).ready(function () {
-        // --- Set ngày hôm nay ---
+    // --- Set ngày hôm nay mặc định ---
     document.getElementById("NgayHoc").value = new Date().toISOString().slice(0, 10);
     let todayJS = new Date().getDay();
 
@@ -70,6 +82,7 @@ $(document).ready(function () {
                 l.weekdays = convertThuToJS(l.Thu);
             });
 
+            // Ưu tiên lớp có học hôm nay
             res.data.sort((a, b) => {
                 let aMatch = a.weekdays.includes(todayJS) ? 1 : 0;
                 let bMatch = b.weekdays.includes(todayJS) ? 1 : 0;
@@ -91,22 +104,56 @@ $(document).ready(function () {
         }
     });
 
-});   // <-- ĐÃ SỬA LỖI DẤU NGOẶC
+    // ===============================
+    // AUTO SELECT LỚP + HIGHLIGHT KHI CÓ lop_id & ngay TRÊN URL
+    // ===============================
+    const params = new URLSearchParams(window.location.search);
+    const lopID = params.get("lop_id");
+    const ngay = params.get("ngay");
+
+    if (ngay) {
+        const dateInput = document.getElementById("NgayHoc"); // ID đúng là NgayHoc
+        if (dateInput) {
+            dateInput.value = ngay;
+            dateInput.classList.add("highlight");
+        }
+    }
+
+    if (lopID) {
+        const interval = setInterval(() => {
+            let option = document.querySelector(`#lopSelect option[value="${lopID}"]`);
+            if (option) {
+                option.selected = true;
+                // Highlight khung chọn lớp
+                document.getElementById("lopSelect").classList.add("highlight");
+                clearInterval(interval);
+            }
+        }, 200);
+    }
+});
 
 // ===============================
-// NÚT TẠO BUỔI HỌC
+// NÚT TẠO BUỔI HỌC + SWEETALERT
 // ===============================
 $("#btnCreate").click(function () {
 
     let ds_lop = $("#lopSelect").val() || [];
     if (ds_lop.length === 0) {
-        alert("Vui lòng chọn ít nhất 1 lớp!");
+        Swal.fire({
+            icon: 'warning',
+            title: 'Chưa chọn lớp',
+            text: 'Vui lòng chọn ít nhất 1 lớp!',
+        });
         return;
     }
 
     let ngay = $("#NgayHoc").val();
     if (!ngay) {
-        alert("Vui lòng nhập ngày học!");
+        Swal.fire({
+            icon: 'warning',
+            title: 'Chưa nhập ngày học',
+            text: 'Bạn cần chọn ngày học để tạo buổi.',
+        });
         return;
     }
 
@@ -121,7 +168,11 @@ $("#btnCreate").click(function () {
     });
 
     if (invalid.length > 0) {
-        alert("Một số lớp KHÔNG học ngày này. Hãy kiểm tra lại!");
+        Swal.fire({
+            icon: 'error',
+            title: 'Ngày học không hợp lệ',
+            text: 'Một số lớp KHÔNG học vào ngày này. Hãy kiểm tra lại!',
+        });
         return;
     }
 
@@ -135,13 +186,26 @@ $("#btnCreate").click(function () {
         }),
         success: function(res) {
             if (res.status === "success") {
-                alert("Tạo buổi học thành công cho " + ds_lop.length + " lớp!");
-                window.location.href = "/diemdanh/multi/" + ngay;
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Tạo buổi học thành công!',
+                    text: `Đã tạo thành công cho ${ds_lop.length} lớp.`,
+                    confirmButtonText: 'Xem điểm danh'
+                }).then(() => {
+                    window.location.href = "/diemdanh/multi/" + ngay;
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Lỗi tạo buổi học',
+                    text: res.message || 'Không thể tạo buổi học. Vui lòng thử lại.',
+                });
             }
         }
     });
 
 });
 </script>
+
 
 {% endblock %}

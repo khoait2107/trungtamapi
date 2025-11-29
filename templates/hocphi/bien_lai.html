@@ -1,0 +1,74 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.receipt {
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+}
+
+.receipt h3 {
+    text-align: center;
+    font-weight: 700;
+    margin-bottom: 20px;
+}
+
+.receipt table {
+    width: 100%;
+    font-size: 16px;
+}
+
+.receipt td {
+    padding: 6px 0;
+}
+
+@media print {
+    #printBtn { display: none; }
+    body { background: white; }
+}
+</style>
+
+<div class="receipt">
+
+    <h3>PHIẾU THU HỌC PHÍ</h3>
+
+    <div class="card-body" style="font-size: 18px;">
+
+        <p><b>Mã phiếu:</b> {{ hp.HP_ID }}</p>
+        <p><b>Ngày đóng:</b> {{ hp.NgayDong }}</p>
+
+        <p><b>Họ tên học viên:</b> {{ hv.HoTen }}</p>
+
+        <p><b>Lớp:</b> {{ lop.TenLop }}</p>
+
+        <p><b>Cấp độ:</b> {{ capdo.MaCD }}</p>
+
+        <p><b>Số buổi / tuần:</b> {{ hp.SoBuoiTuan }}</p>
+        <p><b>Số tuần:</b> {{ hp.SoTuan }}</p>
+
+        <p><b>Tổng số buổi:</b> {{ hp.TongSoBuoi }}</p>
+
+        <p><b>Chế độ giảm:</b> {{ hv.CheDoGiamGia }} %</p>
+
+        <p><b>Đơn giá / buổi:</b>
+            {{ "{:,.3f}".format(hp.DonGiaBuoi) }} VND
+        </p>
+
+        <p><b>Tổng tiền:</b>
+            {{ "{:,.0f}".format(hp.TongTien) }} VND
+        </p>
+
+    </div>
+    <br>
+
+    <button id="printBtn" class="btn btn-primary" onclick="window.print()">
+        🖨 In Phiếu Thu
+    </button>
+
+</div>
+
+{% endblock %}

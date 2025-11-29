@@ -7,6 +7,8 @@ from routes.lop_route import lop_page, lop_api
 from routes.buoi_hoc_route import buoi_page, buoi_api
 from routes.diem_danh_route import diem_danh_page, diem_danh_api
 from routes.giao_vien_route import giaovien_api, giaovien_page
+from routes.hoc_phi_route import hoc_phi_api, hoc_phi_page
+from routes.banggia_hocphi_route import banggia_hocphi_page, banggia_hocphi_api
 
 app = Flask(__name__)
 init_app(app)
@@ -29,14 +31,18 @@ app.register_blueprint(diem_danh_page)
 app.register_blueprint(diem_danh_api, url_prefix="/api")
 
 
-
 app.register_blueprint(giaovien_api,url_prefix="/api")
 app.register_blueprint(giaovien_page)
 
+app.register_blueprint(hoc_phi_api, url_prefix="/api")
+app.register_blueprint(hoc_phi_page)
+
+
+app.register_blueprint(banggia_hocphi_page)
+app.register_blueprint(banggia_hocphi_api, url_prefix="/api")
 # =============================
 # 🚀 CHẠY SERVER
 # =============================
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
-    import os
-print("Real static folder:", os.path.abspath(app.static_folder))
+

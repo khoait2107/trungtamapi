@@ -27,3 +27,6 @@ class BuoiHocController:
     @staticmethod
     def delete(buoi_id):
         return BuoiHoc.delete(buoi_id)
+    @staticmethod
+    def get_buoi_theo_lop_va_ngay(lop_id, ngay):
+        return BuoiHoc.get_buoi_theo_lop_va_ngay(lop_id, ngay)

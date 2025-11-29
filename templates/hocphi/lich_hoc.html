@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4>Lịch học – {{ hv.HoTen }}</h4>
+    <div class="text-muted small">
+      Lớp: {{ lop.TenLop }} – Giáo viên: {{ lop.TenGV or 'Chưa phân công' }}
+    </div>
+  </div>
+  <a href="/hocphi/chitiet/{{ hv.HV_ID }}/{{ lop.LOP_ID }}" class="btn btn-outline-secondary btn-sm">
+    ← Quay lại chi tiết học phí
+  </a>
+</div>
+
+<table class="table table-hover align-middle">
+  <thead class="table-light">
+    <tr>
+      <th>#</th>
+      <th>Ngày</th>
+      <th>Thứ</th>
+      <th>Trạng thái</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for buoi in lich %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ buoi.Ngay }}</td>
+      <td>{{ buoi.ThuText }}</td>
+      <td>
+        {% if buoi.TrangThai == 'DA_HOC' %}
+          <span class="badge bg-success">Đã học</span>
+        {% elif buoi.TrangThai == 'CHUA_HOC' %}
+          <span class="badge bg-secondary">Chưa học</span>
+        {% else %}
+          <span class="badge bg-light text-muted">{{ buoi.TrangThai }}</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -6,6 +6,31 @@
         text-align: center !important;
         vertical-align: middle !important;
     }
+    .highlight-new {
+    background: #fff5c2 !important;
+    border: 2px solid #f4c542 !important;
+    border-radius: 12px;
+    transition: background 1.5s ease, border 1.5s ease;
+}
+.highlight-new {
+    animation: flashGlow 1.2s ease-out 0s 2;  /* nhấp nháy 2 lần */
+}
+
+@keyframes flashGlow {
+    0% {
+        background-color: #ffe08a;
+        box-shadow: 0 0 0px rgba(255, 193, 7, 0.9);
+    }
+    50% {
+        background-color: #ffd44d;
+        box-shadow: 0 0 18px rgba(255, 193, 7, 0.9);
+    }
+    100% {
+        background-color: #ffe08a;
+        box-shadow: 0 0 0px rgba(255, 193, 7, 0.0);
+    }
+}
+
 </style>
 <div class="container mt-4">
    <a href="/lop/{{ lop_id }}/them-hocvien" class="btn btn-success mb-3">
@@ -14,7 +39,7 @@
     <h3 class="text-primary mb-3">
     <i class="fa-solid fa-users"></i>
     Học viên trong lớp 
-    ( {{ lop.Thu }} {{ lop.GioBatDau }}→{{ lop.GioKetThuc }} - {{ lop.MaGV }} - {{ lop.MaCD }} )
+    ( {{ lop.TenLop }})
 </h3>
 
    
@@ -33,7 +58,7 @@
 
         <tbody>
             {% for hv in ds %}
-            <tr>
+            <tr data-hv-id="{{ hv.HV_ID }}">
                 <td>{{ hv.HV_ID }}</td>
                 <td>{{ hv.HoTen }}</td>
                 <td>{{ hv.GioiTinh }}</td>
@@ -41,11 +66,12 @@
                 <td>{{ hv.NgayVaoHoc }}</td>
                 <td>{{ hv.TrangThai }}</td>
                 <td>
-    <a href="/lop/{{ lop_id }}/xoa-hocvien/{{ hv.HV_ID }}"
-       class="btn btn-danger btn-sm"
-       onclick="return confirm('Bạn chắc muốn xóa học viên này khỏi lớp?');">
-        Xóa
-    </a>
+        <button class="btn btn-danger btn-sm btn-delete"
+                data-hvid="{{ hv.HV_ID }}">
+            Xóa
+        </button>
+
+
 </td>
 
             </tr>
@@ -60,4 +86,79 @@
     </table>
 
 </div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const newHV = params.get("new");
+
+    if (newHV) {
+        const row = document.querySelector(`[data-hv-id="${newHV}"]`);
+
+        if (row) {
+            // Thêm hiệu ứng highlight
+            row.classList.add("highlight-new");
+
+            // Scroll vào giữa bảng
+            row.scrollIntoView({ behavior: "smooth", block: "center" });
+
+            // Sau 4 giây, nhẹ nhàng trả về màu cũ
+            setTimeout(() => {
+                row.style.transition = "background-color 1.5s ease, box-shadow 1.5s ease";
+                row.style.backgroundColor = "";
+                row.style.boxShadow = "";
+            }, 4000);
+        }
+    }
+});
+
+
+
+document.querySelectorAll(".btn-delete").forEach(btn => {
+    btn.addEventListener("click", function () {
+        let hv_id = this.dataset.hvid;
+
+        Swal.fire({
+            title: "Xóa học viên?",
+            text: "Bạn chắc chắn muốn xóa học viên này khỏi lớp?",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Xóa",
+            cancelButtonText: "Hủy"
+        }).then(result => {
+            if (result.isConfirmed) {
+
+                fetch("/api/lop/{{ lop_id }}/hocvien/xoa", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ hv_id: hv_id })
+                })
+                .then(res => res.json())
+                .then(json => {
+                    if (json.success) {
+
+                        // Xóa dòng mềm (fade out)
+                        const row = document.querySelector(`tr[data-hv-id="${hv_id}"]`);
+                        row.style.transition = "0.5s";
+                        row.style.opacity = "0";
+
+                        setTimeout(() => {
+                            row.remove();
+                        }, 500);
+
+                        Swal.fire("Đã xóa!", "Học viên đã được xóa khỏi lớp.", "success");
+
+                    } else {
+                        Swal.fire("Lỗi!", json.message || "Không thể xóa.", "error");
+                    }
+                });
+            }
+        });
+    });
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+
 {% endblock %}

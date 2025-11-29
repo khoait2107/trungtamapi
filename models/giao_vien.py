@@ -7,7 +7,7 @@ class GiaoVien:
         conn = get_db()
         cur = conn.cursor()
         cur.execute("""
-            SELECT GV_ID, MaGV,TenGV, DienThoai, DiaChi, GioiTinh, ChuyenMon, GhiChu, TinhTrang
+            SELECT GV_ID, MaGV,TenGV, DienThoai, DiaChi, GioiTinh, ChuyenMon, GhiChu, TrangThai
             FROM GIAO_VIEN
             ORDER BY TenGV
         """)
@@ -42,7 +42,7 @@ class GiaoVien:
                 DiaChi = ?,
                 ChuyenMon = ?,
                 GhiChu = ?,
-                TinhTrang = ?
+                TrangThai = ?
             WHERE GV_ID = ?
         """
 
@@ -53,7 +53,7 @@ class GiaoVien:
             data.get("DiaChi"),
             data.get("ChuyenMon"),
             data.get("GhiChu"),
-            data.get("TinhTrang"),
+            data.get("TrangThai"),
             gv_id
         )
 
@@ -76,6 +76,9 @@ class GiaoVien:
     def count_buoi_thang(gv_id, month, year):
         conn = get_db()
         cur = conn.cursor()
+
+        ym = f"{year}-{month:02d}"  # dạng YYYY-MM
+
         cur.execute("""
             SELECT SUM(dkl.SoBuoi) AS total
             FROM DANG_KY_LOP dkl
@@ -83,45 +86,101 @@ class GiaoVien:
             WHERE l.GV_ID = ?
             AND substr(dkl.NgayKhaiGiang,1,7) <= ?
             AND substr(dkl.NgayKetThuc,1,7) >= ?
+        """, (gv_id, ym, ym))
 
-        """, (gv_id, f"{month:02d}", f"{month:02d}", str(year), str(year)))
         row = cur.fetchone()
-        return row["total"] if row["total"] else 0
+        total = row["total"]
+        return total if total is not None else 0
+
+
 
     @staticmethod
     def get_lop_dang_day(gv_id):
         conn = get_db()
         cur = conn.cursor()
+
         cur.execute("""
             SELECT 
-            l.LOP_ID,
-            l.TenLop,
-            l.GioBatDau,
-            l.GioKetThuc,
-            l.CapDo,
-            (
-                SELECT COUNT(*) 
-                FROM DANG_KY_LOP dkl 
-                WHERE dkl.LOP_ID = l.LOP_ID
-            ) AS SoHocVien
-        FROM LOP_HOC l
-        WHERE l.GV_ID = ?
-        ORDER BY l.LOP_ID;
-
+                l.LOP_ID,
+                l.TenLop,
+                c.Thu,
+                c.GioBatDau,
+                c.GioKetThuc,
+                cd.MaCD AS CapDo,
+                (
+                    SELECT COUNT(*) 
+                    FROM DANG_KY_LOP dkl 
+                    WHERE dkl.LOP_ID = l.LOP_ID
+                ) AS SoHocVien
+            FROM LOP_HOC l
+            JOIN CA_HOC_CHUAN c ON l.CA_ID = c.CA_ID
+            JOIN CAP_DO cd ON l.CAPDO_ID = cd.CAPDO_ID
+            WHERE l.GV_ID = ?
+            ORDER BY l.LOP_ID;
         """, (gv_id,))
+
         return [dict(r) for r in cur.fetchall()]
+
     @staticmethod
     def get_lich_tuan(gv_id):
         conn = get_db()
         cur = conn.cursor()
         cur.execute("""
-            SELECT Thu, GioBatDau, GioKetThuc, LOP_ID
-            FROM LOP_HOC
-            WHERE GV_ID = ?
-            ORDER BY Thu;
-
+            SELECT 
+                lh.LOP_ID,
+                lh.TenLop,
+                cd.TenCapDo,
+                ca.Thu,
+                ca.GioBatDau,
+                ca.GioKetThuc
+            FROM LOP_HOC lh
+            LEFT JOIN CA_HOC_CHUAN ca ON lh.CA_ID = ca.CA_ID
+            LEFT JOIN CAP_DO cd ON lh.CAPDO_ID = cd.CAPDO_ID
+            WHERE lh.GV_ID = ?
+            ORDER BY ca.Thu, ca.GioBatDau
         """, (gv_id,))
-        return [dict(r) for r in cur.fetchall()]
+        rows = cur.fetchall()
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, r)) for r in rows]
+    @staticmethod
+    def giao_vien_chua_phan_cong():
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT gv.*
+            FROM GIAO_VIEN gv
+            LEFT JOIN LOP_HOC lh ON gv.GV_ID = lh.GV_ID
+            WHERE lh.GV_ID IS NULL
+            ORDER BY gv.TenGV
+        """)
+        rows = cur.fetchall()
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, r)) for r in rows]
+
+    @staticmethod
+    def giao_vien_kha_dung_theo_ca(ca_id):
+        """
+        Danh sách giáo viên KHÔNG dạy lớp nào trong cùng CA_ID
+        => rảnh ca này, có thể phân công thêm.
+        """
+        conn = get_db()
+        cur = conn.cursor()
+
+        cur.execute("""
+            SELECT gv.*
+            FROM GIAO_VIEN gv
+            WHERE gv.GV_ID NOT IN (
+                SELECT DISTINCT lh.GV_ID
+                FROM LOP_HOC lh
+                WHERE lh.CA_ID = ?
+                  AND lh.GV_ID IS NOT NULL
+            )
+            ORDER BY gv.TenGV
+        """, (ca_id,))
+
+        rows = cur.fetchall()
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, r)) for r in rows]
 
 
 

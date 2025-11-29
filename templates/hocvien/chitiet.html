@@ -68,25 +68,43 @@
                     <div class="info-item"><i class="fa-solid fa-location-dot"></i> {{ hv.DiaChi }}</div>
                     <div class="info-item"><i class="fa-regular fa-calendar"></i> Ngày sinh: {{ hv.NgaySinh }}</div>
                     <div class="info-item"><i class="fa-solid fa-tag"></i> Giảm giá: {{ hv.CheDoGiamGia }}</div>
-                    <div class="info-item"><i class="fa-solid fa-circle-info"></i> Tình trạng: {{ hv.TinhTrang }}</div>
+                    <div class="info-item"><i class="fa-solid fa-circle-info"></i> Trạng thái: {{ hv.TrangThai }}</div>
                 </div>
 
                 <hr>
 
-                <h5 class="fw-bold">Thông tin lớp</h5>
+                <h5 class="fw-bold mt-3">Thông tin lớp</h5>
 
-                <div class="mt-2">
-                    <div class="info-item"><i class="fa-solid fa-school"></i> Lớp: {{ hv.LOP_ID }}</div>
-                    <div class="info-item"><i class="fa-regular fa-calendar-days"></i> Thứ: {{ hv.Thu }}</div>
-                    <div class="info-item"><i class="fa-regular fa-clock"></i> Giờ: {{ hv.GioBatDau }} - {{ hv.GioKetThuc }}</div>
-                    <div class="info-item"><i class="fa-solid fa-user"></i> Giáo viên: {{ hv.GiaoVien }}</div>
-                </div>
+                    {% if lop and lop|length > 0 %}
 
-                <div class="mt-4 d-flex gap-2">
-                    <a class="btn-apple" href="/hocvien/sua/{{ hv.HV_ID }}">Sửa</a>
-                    <a class="btn btn-danger" onclick="xoaHV({{ hv.HV_ID }})">Xóa</a>
-                    <a class="btn btn-outline-primary" href="/hocvien/diemdanh/{{ hv.HV_ID }}">Lịch điểm danh</a>
-                </div>
+                        {% for item in lop %}
+                            <div class="mt-2 p-2 border rounded">
+                                <div class="info-item">
+                                    <i class="fa-solid fa-school"></i> 
+                                    <b>Lớp: {{ item.TenLop }} (ID: {{ item.LOP_ID }})</b>
+                                </div>
+
+                                <div class="info-item">
+                                    <i class="fa-regular fa-calendar-days"></i> 
+                                    Thứ: {{ item.Thu }}
+                                </div>
+
+                                <div class="info-item">
+                                    <i class="fa-regular fa-clock"></i> 
+                                    Giờ: {{ item.GioBatDau }} - {{ item.GioKetThuc }}
+                                </div>
+
+                                <div class="info-item">
+                                    <i class="fa-solid fa-user"></i> 
+                                    Giáo viên: {{ item.GiaoVien }}
+                                </div>
+                            </div>
+                        {% endfor %}
+
+                    {% else %}
+                        <p class="text-muted">Học viên chưa đăng ký lớp nào.</p>
+                    {% endif %}
+
 
             </div>
 

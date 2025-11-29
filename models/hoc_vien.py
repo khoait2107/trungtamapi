@@ -18,7 +18,7 @@ class HocVien:
 
         sql = """
             SELECT HV_ID, HoTen, GioiTinh, NgaySinh, DiaChi, DienThoai,
-                   Truong, LopChinhQuy, CoSo, NgayBatDau, CheDoGiamGia, TinhTrang
+                   Truong, LopChinhQuy, CoSo, NgayBatDau, CheDoGiamGia, TrangThai
             FROM HOC_VIEN
             ORDER BY HV_ID DESC
         """
@@ -73,11 +73,13 @@ class HocVien:
                 cd.TenCapDo,
                 ca.Thu,
                 ca.GioBatDau,
-                ca.GioKetThuc
+                ca.GioKetThuc,
+                gv.MaGV AS GiaoVien
             FROM DANG_KY_LOP dk
             JOIN LOP_HOC lh ON dk.LOP_ID = lh.LOP_ID
             LEFT JOIN CAP_DO cd ON lh.CAPDO_ID = cd.CAPDO_ID
             LEFT JOIN CA_HOC_CHUAN ca ON lh.CA_ID = ca.CA_ID
+            LEFT JOIN GIAO_VIEN gv ON lh.GV_ID = gv.GV_ID
             WHERE dk.HV_ID = ?
             ORDER BY lh.LOP_ID DESC
         """
@@ -86,6 +88,8 @@ class HocVien:
         rows = cur.fetchall()
         cols = [c[0] for c in cur.description]
         return [dict(zip(cols, r)) for r in rows]
+
+
 
 
     @staticmethod
@@ -240,3 +244,22 @@ class HocVien:
         cur.execute(sql, params)
         conn.commit()
         return True
+    
+    @staticmethod
+    def search_by_keyword(kw):
+        kw_like = f"%{kw}%"
+
+        conn = get_db()
+        cur = conn.cursor()
+
+        sql = """
+            SELECT *
+            FROM HOC_VIEN
+            WHERE HoTen LIKE ? OR DienThoai LIKE ?
+            ORDER BY HoTen
+        """
+
+        cur.execute(sql, (kw_like, kw_like))
+        row = cur.fetchone()
+
+        return dict(row) if row else None

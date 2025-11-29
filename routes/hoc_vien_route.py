@@ -64,15 +64,19 @@ hocvien_page = Blueprint("hocvien_page", __name__)
 @hocvien_page.route("/hocvien/danhsach")
 def hocvien_list():
     return render_template("hocvien/hocvien_list.html", title="Danh sách học viên")
+
 # ➕ THÊM MỚI HỌC VIÊN
 @hocvien_page.route("/hocvien/them")
 def them_hoc_vien_page():
     return render_template("hocvien/them_học_vien.html",title="Thêm mới học viên")
+
 # HIỂN THỊ TRANG CHI TIẾT HỌC VIÊN
 @hocvien_page.route("/hocvien/chitiet/<int:hv_id>")
 def hocvien_chitiet(hv_id):
     data = HocVienController.get_by_id(hv_id)
-    return render_template("hocvien/chitiet.html", hv=data)
+    lop = HocVienController.get_lop_by_hocvien(hv_id)
+
+    return render_template("hocvien/chitiet.html", hv=data,lop=lop)
 
 @hocvien_page.route("/hocvien/<int:hv_id>/xep-lop", methods=["GET", "POST"])
 def xep_lop(hv_id):

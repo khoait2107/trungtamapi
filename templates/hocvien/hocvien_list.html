@@ -162,10 +162,10 @@ function applyFilter() {
     let text = removeVietnamese($("#searchText").val().toLowerCase());
 
     filteredData = allData.filter(hv => {
-        let hoTen = removeVietnamese(hv.HoTen.toLowerCase());
+        let hoTen = removeVietnamese((hv.HoTen ?? "").toLowerCase());
         let giaoVien = removeVietnamese((hv.GiaoVien ?? "").toLowerCase());
-        let thu = removeVietnamese((hv.Thu ?? "").toLowerCase());
-        let giamGia = removeVietnamese((hv.CheDoGiamGia ?? "").toLowerCase());
+        let thu = removeVietnamese(String(hv.Thu ?? "").toLowerCase());
+        let giamGia = removeVietnamese(String(hv.CheDoGiamGia ?? "").toLowerCase());
 
         return (
             hoTen.includes(text) ||
@@ -174,11 +174,10 @@ function applyFilter() {
             giamGia.includes(text)
         );
     });
-
-    currentPage = 1;
     renderCards();
     renderPagination();
 }
+
 
 $("#searchText").on("input", applyFilter);
 

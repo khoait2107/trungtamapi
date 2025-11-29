@@ -1,0 +1,93 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+
+    <h3 class="fw-bold">📚 Lịch dạy của giáo viên</h3>
+
+    <!-- Dropdown chọn giáo viên -->
+    <div class="mt-3 mb-4">
+        <label class="fw-bold">Chọn giáo viên:</label>
+        <select id="gvSelect" class="form-select">
+            <option value="">-- Chọn giáo viên --</option>
+            {% for gv in ds_gv %}
+            <option value="{{ gv.GV_ID }}">{{ gv.MaGV }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div id="lichContainer" class="mt-4"></div>
+
+</div>
+
+<script>
+document.getElementById("gvSelect").addEventListener("change", async function () {
+    let gvId = this.value;
+    if (!gvId) {
+        document.getElementById("lichContainer").innerHTML = "";
+        return;
+    }
+
+    let res = await fetch(`/giaovien/${gvId}/lich-tuan`);
+    let data = await res.json();
+
+    if (data.status !== "success") {
+        document.getElementById("lichContainer").innerHTML = "<p>Không tải được dữ liệu.</p>";
+        return;
+    }
+
+    renderLich(data.data);
+});
+
+const thuMap = {
+    2: "Thứ 2",
+    3: "Thứ 3",
+    4: "Thứ 4",
+    5: "Thứ 5",
+    6: "Thứ 6",
+    7: "Thứ 7",
+    8: "Chủ Nhật"
+};
+
+function renderLich(list) {
+    const group = {};
+
+    list.forEach(item => {
+        if (!group[item.Thu]) group[item.Thu] = [];
+        group[item.Thu].push(item);
+    });
+
+    let html = '<div class="row">';
+
+    for (let i = 2; i <= 8; i++) {
+        html += `
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-primary text-white text-center fw-bold">
+                    ${thuMap[i]}
+                </div>
+                <div class="card-body">
+        `;
+
+        if (group[i]) {
+            group[i].forEach(l => {
+                html += `
+                <div class="border rounded p-2 mb-2">
+                    <div><b>${l.TenLop}</b> (${l.TenCapDo})</div>
+                    <div>⏰ ${l.GioBatDau} - ${l.GioKetThuc}</div>
+                </div>`;
+            });
+        } else {
+            html += `<div class="text-muted">Không có lớp</div>`;
+        }
+
+        html += `
+                </div>
+            </div>
+        </div>`;
+    }
+
+    html += "</div>";
+    document.getElementById("lichContainer").innerHTML = html;
+}
+</script>
+{% endblock %}

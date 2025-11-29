@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify, render_template
 from controllers.buoi_hoc_controller import BuoiHocController
 from controllers.diem_danh_controller import DiemDanhController
+
 from models.hoc_vien import HocVien
 
 buoi_page = Blueprint("buoi_page", __name__, template_folder="../templates")
@@ -63,3 +64,14 @@ def api_xoa_buoi(buoi_id):
         return {"status": "success"}
     except Exception as e:
         return {"status": "error", "message": str(e)}
+    
+@buoi_api.route("/buoi-hoc/check-today/<int:lop_id>")
+def check_buoi_today(lop_id):
+    from datetime import date
+    today = date.today().isoformat()
+    result = BuoiHocController.get_buoi_theo_lop_va_ngay(lop_id, today)
+
+    if result:
+        return {"status": "exists", "Buoi_ID": result["Buoi_ID"]}
+    else:
+        return {"status": "missing"}

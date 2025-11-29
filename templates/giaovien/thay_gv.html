@@ -1,0 +1,208 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+    .highlight-lop {
+    border: 2px solid #007bff;
+    background: #e9f2ff;
+    border-radius: 10px;
+    padding: 10px;
+}
+.highlight-lop {
+    animation: pulse 1s ease-out 1;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0px #007bff; }
+    100% { box-shadow: 0 0 20px #007bff55; }
+}
+.highlight-lop {
+    background: #d0e7ff !important;
+    border: 3px solid #1a73e8 !important;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(26,115,232,0.45);
+    transition: 0.25s;
+}
+
+.class-card {
+    border: 1px solid #e1e1e1;
+    border-radius: 16px;
+    padding: 18px;
+    background: #ffffffcc;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    transition: .2s;
+}
+.class-card:hover {
+    transform: translateY(-3px);
+}
+
+.btn-apple {
+    background: #f5f5f7;
+    border: 1px solid #d0d0d0;
+    padding: 7px 18px;
+    border-radius: 12px;
+}
+.btn-apple:hover {
+    background: #ececec;
+}
+</style>
+
+<div class="container mt-4">
+
+    <h3 class="fw-bold mb-3">🔁 Thay giáo viên cho lớp</h3>
+
+    <div class="row" id="lopContainer"></div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="modalThayGV">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 18px;">
+            <div class="modal-header">
+                <h5 class="modal-title">Thay giáo viên</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="selectedLop">
+
+                <div class="mb-3">
+                    <label class="fw-semibold">Giáo viên mới</label>
+                    <select id="gvSelect" class="form-select">
+                        <option value="">-- Chọn giáo viên mới --</option>
+                    </select>
+                </div>
+
+                <div id="warning" class="text-danger fw-semibold"></div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn-apple" onclick="saveChange()">Xác nhận thay</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let modal;
+let allLop = [];
+let allGV = [];
+
+document.addEventListener("DOMContentLoaded", () => {
+    modal = new bootstrap.Modal(document.getElementById("modalThayGV"));
+    loadLop();
+    loadGV();
+});
+
+// Load danh sách lớp đang dạy
+async function loadLop() {
+    let res = await fetch("/api/lop/dang-day"); 
+    let js = await res.json();
+    allLop = js.data;
+
+    renderLop();
+    highlightFromQuery();   // ⬅️ thêm dòng này
+}
+
+
+// Load danh sách giáo viên
+async function loadGV() {
+    let res = await fetch("/api/giaovien/list");
+    let js = await res.json();
+    allGV = js.data;
+}
+
+function renderLop() {
+    let html = "";
+
+    allLop.forEach(l => {
+        html += `
+        <div class="col-md-4 mb-3">
+            <div class="class-card" data-lop-id="${l.LOP_ID}">
+                <div class="fw-bold mb-1">${l.TenLop}</div>
+                <div>Giáo viên hiện tại: <b>${l.MaGV ?? "(Chưa có)"}</b></div>
+                <div class="text-muted">Ca: ${l.Thu} - ${l.GioBatDau} → ${l.GioKetThuc}</div>
+
+                <button class="btn-apple mt-3" onclick="openThayGV(${l.LOP_ID})">
+                    🔁 Thay giáo viên
+                </button>
+            </div>
+        </div>`;
+    });
+
+    document.getElementById("lopContainer").innerHTML = html;
+}
+function highlightFromQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const lopID = params.get("lop_id");
+
+    if (lopID) {
+        const target = document.querySelector(`[data-lop-id="${lopID}"]`);
+        if (target) {
+            target.classList.add("highlight-lop");
+
+            // Delay để DOM render trước khi scroll
+            setTimeout(() => {
+                target.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 80);
+        }
+    }
+}
+
+
+
+function openThayGV(lop_id) {
+    let lop = allLop.find(l => l.LOP_ID == lop_id);
+
+    document.getElementById("selectedLop").value = lop_id;
+
+    // lọc GV phù hợp (không trùng giờ)
+    const filteredGV = allGV.filter(gv => {
+        return !(gv.Thu == lop.Thu &&
+                 (
+                    (lop.GioBatDau >= gv.GioBatDau && lop.GioBatDau <= gv.GioKetThuc) ||
+                    (lop.GioKetThuc >= gv.GioBatDau && lop.GioKetThuc <= gv.GioKetThuc)
+                 )
+            );
+    });
+
+    let gvSelect = document.getElementById("gvSelect");
+    gvSelect.innerHTML = `<option value="">-- Chọn giáo viên mới --</option>`;
+
+    filteredGV.forEach(gv => {
+        gvSelect.innerHTML += `<option value="${gv.GV_ID}">${gv.TenGV} (${gv.MaGV})</option>`;
+    });
+
+    modal.show();
+}
+
+async function saveChange() {
+    let lop_id = document.getElementById("selectedLop").value;
+    let gv_id = document.getElementById("gvSelect").value;
+
+    if (!gv_id) {
+        Swal.fire("Thiếu thông tin", "Bạn chưa chọn giáo viên mới!", "error");
+        return;
+    }
+
+    let res = await fetch(`/api/lop/thay-gv/${lop_id}`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({gv_id})
+    });
+
+    let js = await res.json();
+
+    Swal.fire("Thành công!", js.message, "success");
+
+    modal.hide();
+    loadLop();
+}
+</script>
+
+{% endblock %}

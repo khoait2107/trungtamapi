@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Import dữ liệu</title>
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body { background: #f5f7fa; }
+        .card { border-radius: 12px; }
+        .preview-table { max-height: 350px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5">
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white text-center">
+                    <h4>Import dữ liệu vào hệ thống</h4>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- Loại dữ liệu -->
+                    <div class="mb-3">
+                        <label class="form-label">Loại dữ liệu cần import</label>
+                        <select id="importType" class="form-select">
+                            <option value="hocvien">Học viên</option>
+                            <option value="lop">Lớp học</option>
+                            <option value="hocphi">Học phí</option>
+                            <option value="diemdanh">Điểm danh</option>
+                        </select>
+                    </div>
+
+                    <!-- File upload -->
+                    <div class="mb-3">
+                        <label class="form-label">Chọn file Excel (.xlsx)</label>
+                        <input type="file" id="excelFile" class="form-control">
+                    </div>
+
+                    <!-- Preview -->
+                    <div class="preview-table mb-3">
+                        <table class="table table-bordered table-sm d-none" id="previewTable">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="text-end">
+                        <button id="btnImport" class="btn btn-success">
+                            <i class="bi bi-upload"></i> Import dữ liệu
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- XLSX library -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<script>
+    // ============================
+    // PREVIEW FILE EXCEL
+    // ============================
+    $("#excelFile").on("change", function(e){
+        let file = e.target.files[0];
+        if (!file) return;
+
+        let reader = new FileReader();
+        reader.onload = function(e){
+            let data = new Uint8Array(e.target.result);
+            let workbook = XLSX.read(data, { type: 'array' });
+            let sheet = workbook.Sheets[workbook.SheetNames[0]];
+            let json = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+            if (json.length === 0) return;
+
+            $("#previewTable").removeClass("d-none");
+            let thead = $("#previewTable thead");
+            let tbody = $("#previewTable tbody");
+
+            thead.html("");
+            tbody.html("");
+
+            // header
+            let header = "<tr>";
+            json[0].forEach(col => header += `<th>${col}</th>`);
+            header += "</tr>";
+            thead.append(header);
+
+            // body
+            for (let i=1; i<json.length; i++){
+                let row = "<tr>";
+                json[i].forEach(col => row += `<td>${col ?? ""}</td>`);
+                row += "</tr>";
+                tbody.append(row);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+
+    // ============================
+    // GỬI FILE LÊN BACKEND
+    // ============================
+    $("#btnImport").click(function(){
+        let file = $("#excelFile")[0].files[0];
+        let type = $("#importType").val();
+
+        if (!file) {
+            Swal.fire("Thiếu file", "Bạn chưa chọn file Excel!", "warning");
+            return;
+        }
+
+        let formData = new FormData();
+        formData.append("file", file);
+
+        Swal.fire({
+            title: "Đang import...",
+            html: "Vui lòng đợi dữ liệu được xử lý",
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        $.ajax({
+            url: `/api/import/${type}`,
+            type: "POST",
+            data: formData,
+            contentType: false,
+            processData: false,
+            success: function(res){
+                Swal.close();
+
+                if(res.status === "success"){
+                    Swal.fire("Thành công", "Import dữ liệu hoàn tất!", "success");
+                }
+                else {
+                    Swal.fire({
+                        title: "Có lỗi xảy ra",
+                        icon: "error",
+                        html: `<pre style="text-align:left">${res.errors.join("\n")}</pre>`
+                    });
+                }
+            },
+            error: function(err){
+                Swal.close();
+                Swal.fire("Lỗi", "Không thể import dữ liệu!", "error");
+                console.error(err);
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

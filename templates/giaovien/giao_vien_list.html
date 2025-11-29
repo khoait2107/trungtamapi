@@ -119,11 +119,15 @@ function removeVietnamese(str) {
 $("#searchText").on("input", function () {
     let text = removeVietnamese($(this).val().toLowerCase());
 
-    filteredData = allData.filter(gv =>
-        removeVietnamese(gv.TenGV.toLowerCase()).includes(text) ||
-        (gv.DienThoai ?? "").includes(text) ||
-        removeVietnamese((gv.ChuyenMon ?? "").toLowerCase()).includes(text)
-    );
+    filteredData = allData.filter(gv => {
+        let ten = removeVietnamese((gv.MaGV ?? "").toLowerCase());
+        let dt = (gv.DienThoai ?? "").toLowerCase();
+        let chuyenmon = removeVietnamese((gv.ChuyenMon ?? "").toLowerCase());
+
+        return ten.includes(text) ||
+               dt.includes(text) ||
+               chuyenmon.includes(text);
+    });
 
     renderCards();
 });

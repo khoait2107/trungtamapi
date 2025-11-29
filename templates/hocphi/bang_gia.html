@@ -1,0 +1,327 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+
+/* ----- APPLE STYLE BUTTON (Neutral) ----- */
+.btn-apple {
+    border: 1px solid #d1d1d1;
+    background: #f9f9f9;
+    color: #333;
+    padding: 7px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 12px;
+    transition: .2s ease;
+}
+.btn-apple:hover {
+    background: #ececec;
+}
+
+/* ----- APPLE PRIMARY BUTTON (Blue) ----- */
+.btn-apple-primary {
+    background: #007aff;
+    border: none;
+    padding: 7px 18px;
+    color: white;
+    border-radius: 12px;
+    font-size: 14px;
+    transition: .2s;
+}
+.btn-apple-primary:hover {
+    background: #0069e6;
+}
+
+/* ----- APPLE DANGER BUTTON ----- */
+.btn-apple-danger {
+    border: 1px solid #ffbfbf;
+    background: #ffecec;
+    color: #cc0000;
+    padding: 7px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+}
+.btn-apple-danger:hover {
+    background: #ffd9d9;
+}
+
+/* ----- APPLE TABLE (macOS Finder Style) ----- */
+.table-apple {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    border: 1px solid #dcdcdc;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.table-apple thead {
+    background: #f5f5f7;
+    color: #333;
+    font-weight: 600;
+}
+
+.table-apple tbody tr {
+    transition: 0.15s;
+}
+
+.table-apple tbody tr:hover {
+    background: #f2f2f7;
+}
+
+/* Align center only for “Số tuần” */
+.col-center {
+    text-align: center;
+}
+
+/* ----- APPLE MODAL STYLE ----- */
+.modal-content {
+    border-radius: 16px !important;
+    border: none;
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(20px) !important;
+    box-shadow: 0px 8px 30px rgba(0,0,0,0.18);
+}
+
+.modal-header {
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.modal-footer {
+    border-top: 1px solid #e5e5e5;
+}
+
+/* --- CARD STYLE --- */
+.card-custom {
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+/* --- TABLE STYLE --- */
+.table-custom thead {
+    background: #1f2937;
+    color: #fff;
+}
+.table-custom tbody tr:hover {
+    background: #f3f4f6;
+    transition: 0.2s;
+}
+
+/* Badge cấp độ */
+.badge-level {
+    padding: 6px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+}
+.badge-purple { background: #a78bfa; color: #fff; }
+.badge-blue { background: #60a5fa; color: #fff; }
+.badge-green { background: #34d399; color: #fff; }
+</style>
+
+<div class="container mt-4">
+
+    <h3 class="fw-bold mb-3">💰 Bảng giá học phí</h3>
+
+    <!-- ACTION BAR -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <button class="btn-apple-primary" onclick="openAddModal()">
+    ➕ Thêm bảng giá
+        </button>
+
+        <input type="text" id="searchBox" class="form-control w-25" placeholder="🔍 Tìm theo cấp độ hoặc số tuần..." onkeyup="applyFilter()">
+    </div>
+
+    <!-- TABLE -->
+    <div class="card card-custom p-3">
+        <table class="table table-hover table-custom">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Cấp độ</th>
+                    <th>Số tuần</th>
+                    <th>Đơn giá</th>
+                    <th>Ngày áp dụng</th>
+                    <th>Ghi chú</th>
+                    <th class="text-center">Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="hpTable"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="hpModal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 14px;">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Thêm / Sửa bảng giá</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="hpId">
+
+                <label class="fw-semibold">Cấp độ</label>
+                <select id="capdo" class="form-select mb-3">
+                    {% for cd in capdo %}
+                        <option value="{{ cd.CAPDO_ID }}">{{ cd.MaCD }}</option>
+                    {% endfor %}
+                </select>
+
+                <label class="fw-semibold">Số tuần</label>
+                <input type="number" id="sotuan" class="form-control mb-3">
+
+                <label class="fw-semibold">Đơn giá</label>
+                <input type="number" id="dongia" class="form-control mb-3">
+
+                <label class="fw-semibold">Ngày áp dụng</label>
+                <input type="date" id="ngay" class="form-control mb-3">
+
+                <label class="fw-semibold">Ghi chú</label>
+                <textarea id="ghichu" class="form-control mb-3"></textarea>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-primary" onclick="saveHP()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let modal;
+let fullData = [];
+
+// Bootstrap Modal
+document.addEventListener("DOMContentLoaded", () => {
+    modal = new bootstrap.Modal(document.getElementById("hpModal"));
+    loadData();
+});
+
+// Load Data
+async function loadData() {
+    let res = await fetch("/api/banggiahocphi/get");
+    let json = await res.json();
+    fullData = json.data;
+    renderTable(fullData);
+}
+
+// Render table
+function renderTable(data) {
+    let tbody = "";
+
+    data.forEach((r, i) => {
+        let badge = `<span class="badge badge-level ${getBadgeColor(r.MaCD)}">${r.MaCD}</span>`;
+
+        tbody += `
+        <tr>
+            <td>${i+1}</td>
+            <td>${badge}</td>
+            <td class="col-center">${r.SoTuan}</td>
+            <td>${Number(r.DonGia).toLocaleString()} đ</td>
+            <td>${r.NgayApDung ?? ""}</td>
+            <td>${r.GhiChu ?? ""}</td>
+            <td class="text-center">
+                <button class="btn-apple me-1" onclick="editHP(${r.HP_ID})">Sửa</button>
+                <button class="btn-apple-danger" onclick="deleteHP(${r.HP_ID})">Xóa</button>
+            </td>
+
+        </tr>`;
+    });
+
+    document.getElementById("hpTable").innerHTML = tbody;
+}
+
+// Badge color by cấp độ
+function getBadgeColor(level) {
+    if (level.includes("AV")) return "badge-purple";
+    if (level.includes("BT")) return "badge-blue";
+    return "badge-green";
+}
+
+// Search filter
+function applyFilter() {
+    let text = document.getElementById("searchBox").value.toLowerCase();
+    let filtered = fullData.filter(r =>
+        r.MaCD.toLowerCase().includes(text) ||
+        String(r.SoTuan).includes(text)
+    );
+    renderTable(filtered);
+}
+
+// Open modal
+function openAddModal() {
+    document.getElementById("hpId").value = "";
+    document.getElementById("sotuan").value = "";
+    document.getElementById("dongia").value = "";
+    document.getElementById("ngay").value = new Date().toISOString().slice(0,10);
+    document.getElementById("ghichu").value = "";
+    modal.show();
+}
+
+// Edit
+async function editHP(id) {
+    let r = fullData.find(x => x.HP_ID == id);
+
+    document.getElementById("hpId").value = r.HP_ID;
+    document.getElementById("capdo").value = r.CAPDO_ID;
+    document.getElementById("sotuan").value = r.SoTuan;
+    document.getElementById("dongia").value = r.DonGia;
+    document.getElementById("ngay").value = r.NgayApDung;
+    document.getElementById("ghichu").value = r.GhiChu ?? "";
+
+    modal.show();
+}
+
+// Save
+async function saveHP() {
+    let data = {
+        CAPDO_ID: document.getElementById("capdo").value,
+        SoTuan: document.getElementById("sotuan").value,
+        DonGia: document.getElementById("dongia").value,
+        NgayApDung: document.getElementById("ngay").value,
+        GhiChu: document.getElementById("ghichu").value
+    };
+
+    let id = document.getElementById("hpId").value;
+    let url = id ? `/api/banggiahocphi/update/${id}` : `/api/banggiahocphi/add`;
+
+    let res = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    let js = await res.json();
+    Swal.fire("Thành công!", js.message, "success");
+    modal.hide();
+    loadData();
+}
+
+// Delete
+function deleteHP(id) {
+    Swal.fire({
+        title: "Xóa bảng giá?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Xóa",
+        cancelButtonText: "Hủy",
+        confirmButtonColor: "#d33"
+    }).then(async (r) => {
+        if (r.isConfirmed) {
+            let res = await fetch(`/api/banggiahocphi/delete/${id}`, { method: "DELETE" });
+            let js = await res.json();
+            Swal.fire("Đã xóa!", js.message, "success");
+            loadData();
+        }
+    });
+}
+</script>
+
+{% endblock %}

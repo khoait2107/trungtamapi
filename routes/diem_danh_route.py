@@ -14,17 +14,12 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 diem_danh_api = Blueprint("diem_danh_api", __name__)
 diem_danh_page= Blueprint("diem_danh_page",__name__)
 
-### API
-@diem_danh_api.route("/diemdanh/buoi/<int:buoi_id>", methods=["GET"])
-def diem_danh_buoi(buoi_id):
-    return jsonify(DiemDanhController.diem_danh_buoi(buoi_id))
-
 
 @diem_danh_api.route("/diemdanh/hocvien/<int:hv_id>", methods=["GET"])
 def thong_ke_hoc_vien(hv_id):
     return jsonify(DiemDanhController.thong_ke_hoc_vien(hv_id))
 
-@diem_danh_api.route("/diem-danh/buoi/<int:buoi_id>")
+@diem_danh_api.route("/diemdanh/buoi/<int:buoi_id>")
 def api_diem_danh_theo_buoi(buoi_id):
     return jsonify(DiemDanhController.get_by_buoi(buoi_id))
 
@@ -240,7 +235,7 @@ def diemdanh_multi(ngay):
         lop_id = b["LOP_ID"]
 
         # Load thông tin lớp
-        lop_info = LopController.get_lop(lop_id)
+        lop_info = LopController.get_lop_info(lop_id)
         ds_lop.append({
             "LOP_ID": lop_id,
             "TenLop": lop_info["TenLop"],

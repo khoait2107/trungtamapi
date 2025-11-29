@@ -1,0 +1,177 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+    .card {
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0px 2px 10px rgba(0,0,0,0.08);
+    }
+
+    h5.section-title {
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #2c3e50;
+    }
+
+    label {
+        font-weight: 500;
+        color: #444;
+    }
+
+    .form-control:disabled {
+        background-color: #f3f4f6 !important;
+        color: #333 !important;
+        font-weight: 500;
+    }
+
+    .input-group .btn {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .btn-success {
+        padding: 10px 24px;
+        font-size: 16px;
+        font-weight: 600;
+        border-radius: 8px;
+    }
+</style>
+
+<div class="container mt-4">
+
+    <h3 class="fw-bold mb-4">📘 Đóng học phí</h3>
+
+    <!-- BOX TÌM HỌC VIÊN -->
+    <div class="card p-3">
+        <div class="card-body">
+
+            <h5 class="section-title">🔍 Tìm học viên</h5>
+
+            <div class="input-group">
+                <input id="txtSearch" class="form-control" placeholder="Nhập tên hoặc số điện thoại">
+                <button class="btn btn-primary" onclick="searchHocVien()">Tìm</button>
+            </div>
+
+        </div>
+    </div>
+    <ul id="suggestList" 
+    class="list-group position-absolute w-50" 
+    style="z-index: 1000; display:none; max-height:250px; overflow:auto;">
+    </ul>
+
+    <!-- BOX THÔNG TIN HỌC VIÊN -->
+    <div id="boxHv" class="card mt-4 p-3 d-none">
+        <div class="card-body">
+
+            <h5 class="section-title">👤 Thông tin học viên</h5>
+
+            <div class="row mb-3">
+                <div class="col-md-4"><b>Họ tên:</b> <span id="hvHoTen"></span></div>
+                <div class="col-md-4"><b>Điện thoại:</b> <span id="hvDienThoai"></span></div>
+                <div class="col-md-4"><b>Địa chỉ:</b> <span id="hvDiaChi"></span></div>
+            </div>
+
+            <label><b>📚 Chọn lớp đang học</b></label>
+            <select id="selLop" class="form-select mt-1" onchange="chonLop()"></select>
+
+        </div>
+    </div>
+
+    <!-- BOX ĐÓNG HỌC PHÍ -->
+    <div id="boxDongHP" class="card mt-4 p-3 d-none">
+        <div class="card-body">
+
+            <h5 class="section-title">💰 Đóng học phí mới</h5>
+
+            <div class="row mb-3">
+
+                <div class="col-md-3">
+                    <label>Cấp độ</label>
+                    <input id="txtCapDo" class="form-control" disabled>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Số buổi / tuần</label>
+                    <input id="txtSoBuoiTuan" class="form-control" disabled>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Chế độ giảm(%)</label>
+                    <input id="txtCheDo" class="form-control" disabled>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Số tuần đóng</label>
+                    <input id="txtSoTuan" type="number" min="1" class="form-control">
+                </div>
+
+            </div>
+
+            <div class="row mb-3">
+
+                <div class="col-md-3">
+                    <label>Tổng số buổi</label>
+                    <input id="txtTongSoBuoi" class="form-control" disabled>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Đơn giá / buổi</label>
+                    <input id="txtDonGiaBuoi" class="form-control" disabled>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Tổng tiền</label>
+                    <input id="txtTongTien" class="form-control" disabled>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Ghi chú</label>
+                    <input id="txtGhiChu" class="form-control">
+                    <input type="text" id="hvId">
+                    <input type="text" id="lopId">
+
+                </div>
+
+            </div>
+
+            <button class="btn btn-success" onclick="dongHocPhi()">
+                💵 Đóng học phí
+            </button>
+
+        </div>
+    </div>
+<!-- BOX LỊCH SỬ HỌC PHÍ -->
+<div id="boxLichSu" class="card mt-4 p-3 d-none">
+    <div class="card-body">
+
+        <h5 class="section-title">📄 Lịch sử học phí</h5>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã phiếu</th>
+                        <th>Ngày đóng</th>
+                        <th>Lớp</th>
+                        <th>Số tuần</th>
+                        <th>Tổng buổi</th>
+                        <th>Đơn giá</th>
+                        <th>Tổng tiền</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody id="tblLichSu">
+                    <!-- JS sẽ tự fill vào -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+</div>
+
+<script src="/static/js/hocphi/dong_hoc_phi.js"></script>
+
+{% endblock %}

@@ -1,98 +1,298 @@
 {% extends "layout.html" %}
-
 {% block content %}
+
 <style>
-.btn-glow {
+/* ======================= */
+/* UI CHUNG (Clean Minimal) */
+/* ======================= */
+body {
+    background: #f5f6fa;
+}
+
+.page-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: #333;
+}
+
+/* ======================= */
+/* THỐNG KÊ */
+/* ======================= */
+.stat-box {
+    background: white;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #e3e7ec;
+    text-align: center;
+    transition: 0.25s;
+}
+.stat-box:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.stat-number {
+    font-size: 26px;
+    font-weight: 700;
+    color: #2563eb;
+}
+.stat-label {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+/* ======================= */
+/* CARD LỚP */
+/* ======================= */
+.class-card {
+    background: #ffffff;
+    border-radius: 14px;
+    border: 1px solid #e3e7ec !important;
+    padding: 20px;
+    margin-bottom: 20px;
+    transition: 0.25s ease;
+}
+.class-card:hover {
+    border-color: #cfd5dc !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+}
+
+.class-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1f2d3d;
+}
+
+/* ======================= */
+/* MÀU THEO CẤP ĐỘ */
+/* ======================= */
+.level-Starter { color: #2563eb; }
+.level-Mover   { color: #eab308; }
+.level-Flyer   { color: #16a34a; }
+
+/* ======================= */
+/* INFO DÒNG */
+/* ======================= */
+.sub-info {
+    color: #6b7280;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+.icon {
+    font-size: 16px;
+    margin-right: 6px;
+}
+
+/* ======================= */
+/* BUTTON */
+/* ======================= */
+.btn-clean {
+    padding: 7px 14px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+}
+.btn-clean-info {
+    border: 1px solid #2563eb;
+    color: #2563eb;
+}
+.btn-clean-info:hover {
+    background: #2563eb;
     color: white;
-    padding: 10px 22px; font-size: 15px;
-    border: none;
-    border-radius: 8px;
-    font-size: 13px;
-    transition: 0.2s;
-    box-shadow: 0 0 12px rgba(255,255,255,0.4);
 }
-.btn-glow-info { background: #4361ee; }
-.btn-glow-warning { background: #ff9f1c; }
-.btn-glow-danger { background: #e63946; }
-.btn-glow:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 18px rgba(255,255,255,0.7);
+
+.btn-clean-warning {
+    border: 1px solid #eab308;
+    color: #b45309;
 }
+.btn-clean-warning:hover {
+    background: #eab308;
+    color: white;
+}
+
+.btn-clean-danger {
+    border: 1px solid #dc2626;
+    color: #b91c1c;
+}
+.btn-clean-danger:hover {
+    background: #dc2626;
+    color: white;
+}
+
+/* ======================= */
+/* MOBILE RESPONSIVE */
+/* ======================= */
+@media (max-width: 768px) {
+    .class-card {
+        padding: 16px;
+    }
+    .page-title {
+        font-size: 22px;
+    }
+}
+
 </style>
+
 
 <div class="container mt-4">
 
-    <h3 class="text-primary mb-4">
-        <i class="fa-solid fa-school"></i> Danh sách lớp học
-    </h3>
-
-    <div class="row">
-        {% for lop in ds %}
-        <div class="col-md-4">
-            <div class="card shadow-sm mb-4 border-0" style="border-radius: 14px;">
-                <div class="card-body">
-
-                    <h5 class="card-title text-primary">
-                        {{ lop.MaCD }} – Lớp {{ lop.LOP_ID }}
-                    </h5>
-
-                    <p class="mb-1">
-                        <i class="fa-regular fa-calendar"></i> {{ lop.Thu }}
-                    </p>
-                    <p class="mb-1">
-                        <i class="fa-regular fa-clock"></i> {{ lop.GioBatDau }} - {{ lop.GioKetThuc }}
-                    </p>
-                    <p class="mb-1">
-                        <i class="fa-solid fa-user"></i> Giáo viên: {{ lop.MaGV }}
-                    </p>
-                    <p>
-                        <i class="fa-solid fa-note-sticky"></i> {{ lop.GhiChu }}
-                    </p>
-
-                    <div class="d-flex justify-content-between">
-                        <a href="/lop/chitiet/{{ lop.LOP_ID }}/hocvien" class="btn-glow btn-glow-info">Chi tiết</a>
-                        <a href="/lop/sua/{{ lop.LOP_ID }}" class="btn-glow btn-glow-warning">Sửa</a>
-                        <button 
-                            data-url="/lop/xoa/{{ lop.LOP_ID }}"
-                            class="btn-glow btn-glow-danger btn-delete-lop">
-                            Xóa
-                        </button>
-
-                    </div>
-
-                </div>
+    <!-- ========================== -->
+    <!-- 📊 THỐNG KÊ -->
+    <!-- ========================== -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-2">
+            <div class="stat-box">
+                <div class="stat-number" id="stat-lop">{{ ds|length }}</div>
+                <div class="stat-label">Tổng số lớp</div>
             </div>
+        </div>
+
+        <div class="col-md-4 mb-2">
+            <div class="stat-box">
+                <div class="stat-number" id="stat-gv">{{ so_gv }}</div>
+                <div class="stat-label">Số giáo viên</div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-2">
+            <div class="stat-box">
+                <div class="stat-number" id="stat-hv">{{ tong_hocvien }}</div>
+                <div class="stat-label">Tổng số học viên</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================== -->
+    <!-- 🔍 TÌM KIẾM + BỘ LỌC -->
+    <!-- ========================== -->
+    <div class="card p-3 mb-4">
+
+        <div class="row g-2">
+
+            <div class="col-md-4">
+                <input id="searchInput" type="text" class="form-control"
+                    placeholder="🔍 Tìm lớp theo tên / giáo viên / ghi chú...">
+            </div>
+
+            <div class="col-md-4">
+                <select id="filterGV" class="form-control">
+                    <option value="">🔽 Lọc theo giáo viên</option>
+                    {% for gv in danh_sach_gv %}
+                    <option value="{{ gv.MaGV }}">{{ gv.MaGV }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <select id="filterLevel" class="form-control">
+                    <option value="">🔽 Lọc theo cấp độ</option>
+                    {% for cd in capdo %}
+                    <option value="{{ cd.MaCD }}">{{ cd.MaCD  }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ========================== -->
+    <!-- DANH SÁCH LỚP -->
+    <!-- ========================== -->
+    <div class="row" id="lopContainer">
+        {% for lop in ds %}
+        <div class="col-md-4 lop-item"
+             data-gv="{{ lop.MaGV }}"
+             data-level="{{ lop.MaCD }}"
+             data-text="{{ lop.MaCD }} {{ lop.GhiChu }} {{ lop.MaGV }} {{ lop.Thu }}">
+
+            <div class="class-card">
+
+                <div class="class-title level-{{ lop.MaCD }}">
+                    {{ lop.MaCD }} – Lớp {{ lop.LOP_ID }}
+                </div>
+
+                <div class="sub-info">
+                    <i class="icon fa-regular fa-calendar"></i> {{ lop.Thu }}
+                </div>
+
+                <div class="sub-info">
+                    <i class="icon fa-regular fa-clock"></i> {{ lop.GioBatDau }} - {{ lop.GioKetThuc }}
+                </div>
+
+                <div class="sub-info">
+                    <i class="icon fa-solid fa-user"></i> GV: {{ lop.MaGV }}
+                </div>
+
+                <div class="sub-info">
+                    <i class="icon fa-solid fa-note-sticky"></i> {{ lop.GhiChu }}
+                </div>
+
+                <div class="d-flex justify-content-between mt-3">
+                       <a href="/lop/{{ lop.LOP_ID }}/hocvien" class="btn btn-clean btn-clean-info">
+                            Danh sách học viên
+                        </a>
+                    <a href="/lop/chitiet/{{ lop.LOP_ID }}" class="btn btn-clean btn-clean-info">Chi tiết</a>
+                    <a href="/lop/sua/{{ lop.LOP_ID }}" class="btn btn-clean btn-clean-warning">Sửa</a>
+                    <button class="btn btn-clean btn-clean-danger btn-delete"
+                            data-url="/lop/xoa/{{ lop.LOP_ID }}">Xóa</button>
+                </div>
+
+            </div>
+
         </div>
         {% endfor %}
     </div>
 
 </div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const deleteButtons = document.querySelectorAll(".btn-delete-lop");
+/* ====================================== */
+/* 🔍 TÌM KIẾM + FILTER */
+/* ====================================== */
+function applyFilters() {
+    let keyword = document.getElementById("searchInput").value.toLowerCase();
+    let gv = document.getElementById("filterGV").value;
+    let level = document.getElementById("filterLevel").value;
 
-    deleteButtons.forEach(btn => {
-        btn.addEventListener("click", function () {
-            const url = this.getAttribute("data-url");
+    document.querySelectorAll(".lop-item").forEach(item => {
+        let text = item.dataset.text.toLowerCase();
+        let itemGV = item.dataset.gv;
+        let itemLevel = item.dataset.level;
 
-            Swal.fire({
-                title: "Bạn có chắc chắn muốn xóa lớp này?",
-                text: "Hành động này không thể hoàn tác!",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonColor: "#e63946",
-                cancelButtonColor: "#6c757d",
-                confirmButtonText: "Vâng, xóa!",
-                cancelButtonText: "Hủy"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    window.location.href = url;
-                }
-            });
-        });
+        let matchSearch = text.includes(keyword);
+        let matchGV = gv === "" || gv === itemGV;
+        let matchLevel = level === "" || level === itemLevel;
+
+        if (matchSearch && matchGV && matchLevel) {
+            item.style.display = "";
+        } else {
+            item.style.display = "none";
+        }
     });
-});
+}
 
+document.getElementById("searchInput").onkeyup = applyFilters;
+document.getElementById("filterGV").onchange = applyFilters;
+document.getElementById("filterLevel").onchange = applyFilters;
+
+/* ====================================== */
+/* 🗑️ XÓA LỚP */
+/* ====================================== */
+document.querySelectorAll(".btn-delete").forEach(btn => {
+    btn.onclick = () => {
+        Swal.fire({
+            title: "Xóa lớp?",
+            text: "Bạn chắc chắn muốn xóa lớp này?",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#dc2626",
+            confirmButtonText: "Xóa",
+            cancelButtonText: "Hủy"
+        }).then(res => {
+            if (res.isConfirmed) window.location.href = btn.dataset.url;
+        });
+    };
+});
 </script>
 
 {% endblock %}

@@ -111,3 +111,13 @@ class BuoiHoc:
         cur.execute("DELETE FROM BUOI_HOC WHERE Buoi_ID = ?", (buoi_id,))
 
         conn.commit()
+    @staticmethod
+    def get_buoi_theo_lop_va_ngay(lop_id, ngay):
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT * FROM BUOI_HOC
+            WHERE LOP_ID = ? AND NgayHoc = ?
+        """, (lop_id, ngay))
+        row = cur.fetchone()
+        return dict(zip([col[0] for col in cur.description], row)) if row else None

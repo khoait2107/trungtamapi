@@ -1,0 +1,147 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+    .apple-card {
+        background: rgba(255,255,255,0.7);
+        backdrop-filter: blur(12px);
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+        transition: 0.2s;
+    }
+    .apple-card:hover {
+        box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+    }
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .ok { background:#e3f7df; color:#2c7c34; }
+    .warning { background:#fff5d6; color:#b88600; }
+    .danger { background:#ffe1e1; color:#c82333; }
+    .table thead th {
+        background:#1e1e1e;
+        color:white;
+        border: none;
+    }
+    .table tbody tr {
+        background: white;
+        transition:0.15s;
+    }
+    .table tbody tr:hover {
+        background:#f6f6f6;
+    }
+    .apple-btn {
+        background:#007aff;
+        color:white;
+        border-radius:8px;
+        padding:6px 14px;
+        border:none;
+        transition:0.2s;
+    }
+    .apple-btn:hover {
+        background:#0062d6;
+    }
+</style>
+
+<div class="container mt-4">
+
+    <h2 class="fw-bold mb-4">💰 Quản lý học phí – Tổng quan</h2>
+
+    <!-- SUMMARY WIDGETS -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="apple-card">
+                <h5 class="fw-bold">🎯 Học viên còn buổi</h5>
+                <h2 class="fw-bold text-success">{{ stats.con_buoi }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="apple-card">
+                <h5 class="fw-bold">⏳ Sắp hết học phí</h5>
+                <h2 class="fw-bold text-warning">{{ stats.sap_het }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="apple-card">
+                <h5 class="fw-bold">❌ Hết học phí</h5>
+                <h2 class="fw-bold text-danger">{{ stats.het }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEARCH BOX -->
+    <div class="apple-card mb-4">
+        <input type="text" id="searchBox" class="form-control"
+               placeholder="🔍 Tìm theo tên học viên / lớp học / giáo viên…">
+    </div>
+
+    <!-- TABLE HEADER -->
+    <div class="apple-card">
+        <h4 class="fw-bold mb-3">📋 Danh sách chi tiết học phí</h4>
+
+        <table class="table table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Học viên</th>
+                    <th>Lớp</th>
+                    <th>Giáo viên</th>
+                    <th>Buổi còn lại</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                </tr>
+            </thead>
+
+            <tbody id="dataList">
+                {% for hx in data %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td class="fw-bold">{{ hx.HoTen }}</td>
+                    <td>{{ hx.TenLop }}</td>
+                    <td>{{ hx.TenGV }}</td>
+
+                    <td class="fw-bold">{{ hx.BuoiConLai }}</td>
+
+                    <td>
+                        {% if hx.BuoiConLai == 0 %}
+                            <span class="status-badge danger">Hết</span>
+                        {% elif hx.BuoiConLai <= 3 %}
+                            <span class="status-badge warning">Sắp hết</span>
+                        {% else %}
+                            <span class="status-badge ok">Còn</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a href="/hocphi/chitiet/{{ hx.HV_ID }}/{{ hx.LOP_ID }}"
+                           class="apple-btn">
+                           Xem chi tiết
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
+<script>
+document.getElementById("searchBox").addEventListener("keyup", function(){
+    let keyword = this.value.toLowerCase();
+    let rows = document.querySelectorAll("#dataList tr");
+
+    rows.forEach(r => {
+        let text = r.innerText.toLowerCase();
+        r.style.display = text.includes(keyword) ? "" : "none";
+    });
+});
+</script>
+
+{% endblock %}

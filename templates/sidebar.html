@@ -45,7 +45,7 @@
 
         <a href="/hocvien-nghi"
            class="{% if '/hocvien-nghi' in request.path %}active{% endif %}">
-            <i class="fa-solid fa-bed"></i> Học viên nghỉ dài hạn
+            <i class="fa-solid fa-bed"></i> Import dữ liệu
         </a>
     </div>
 
@@ -73,10 +73,11 @@
             <i class="fa-solid fa-users-line"></i> Học viên trong lớp
         </a>
 
-        <a href="/lop/thaygiaovien"
-           class="{% if '/lop/thaygiaovien' in request.path %}active{% endif %}">
-            <i class="fa-solid fa-repeat"></i> Thay giáo viên
+        <a href="/giaovien/thay-gv"
+        class="{% if '/giaovien/thay-gv' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-arrows-rotate"></i> Thay giáo viên
         </a>
+
     </div>
 
     <!-- GIÁO VIÊN -->
@@ -98,9 +99,9 @@
             <i class="fa-solid fa-calendar-days"></i> Lịch dạy
         </a>
 
-        <a href="/giaovien/thayca"
-           class="{% if '/giaovien/thayca' in request.path %}active{% endif %}">
-            <i class="fa-solid fa-arrows-rotate"></i> Lịch thay ca
+        <a href="/giaovien/chua-nhan-lop"
+           class="{% if '/giaovien/chua-nhan-lop' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-arrows-rotate"></i> Phân công giáo viên
         </a>
     </div>
 
@@ -162,7 +163,7 @@
             <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử học phí
         </a>
 
-        <a href="/hocphi/banggia"
+        <a href="/banggiahocphi"
            class="{% if '/hocphi/banggia' in request.path %}active{% endif %}">
             <i class="fa-solid fa-table"></i> Bảng giá học phí
         </a>
@@ -170,6 +171,11 @@
         <a href="/hocphi/chuyenlop"
            class="{% if '/hocphi/chuyenlop' in request.path %}active{% endif %}">
             <i class="fa-solid fa-right-left"></i> Tính học phí chuyển lớp
+        </a>
+       
+        <a href="/hocphi/quan-ly" 
+        class="{% if '/hocphi/quan-ly' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-money-check-dollar"></i> Quản lý học phí
         </a>
     </div>
 
