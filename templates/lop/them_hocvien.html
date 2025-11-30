@@ -30,46 +30,51 @@
     background: #e8f1ff;
 }
 
-.selected-box {
-    border: 1px solid #2f66ff;
-    background: #e2eaff;
-    padding: 12px;
-    border-radius: 10px;
+.selected-chip {
+    display: inline-flex;
+    align-items: center;
+    background: #dce9ff;
+    padding: 6px 12px;
+    border-radius: 20px;
+    margin: 5px;
+    font-size: 14px;
+}
+.selected-chip span {
+    margin-left: 8px;
+    color: red;
+    cursor: pointer;
 }
 </style>
 
+
 <div class="container mt-4">
 
-    <h3 class="mb-3">Thêm học viên vào lớp {{ lop_id }}</h3>
+    <h3 class="mb-3">➕ Thêm nhiều học viên vào lớp {{ lop_id }}</h3>
 
     <form method="post">
 
-        <!-- Ô tìm kiếm -->
         <label>Tìm học viên:</label>
         <div style="position: relative;">
-            <input type="text"
-                   id="searchInput"
-                   class="form-control search-box"
-                   placeholder="Nhập tên không dấu / có dấu hoặc số điện thoại...">
-
+            <input type="text" id="searchInput" class="form-control search-box"
+                   placeholder="Nhập tên không dấu, có dấu hoặc SĐT…">
             <div id="suggestionBox" class="suggestion-box" style="display:none;"></div>
         </div>
 
-        <!-- Hiển thị học viên đã chọn -->
-        <div id="selectedHV" class="selected-box mt-3" style="display:none;"></div>
+        <!-- Vùng học viên đã chọn -->
+        <div id="selectedArea" class="mt-3"></div>
 
-        <!-- Input hidden để gửi HV_ID -->
-        <input type="hidden" name="hv_id" id="hvID" required>
+        <!-- hidden list -->
+        <input type="hidden" name="hv_ids" id="hvIDs">
 
-        <button class="btn btn-primary mt-3">Thêm vào lớp</button>
+        <button type="button" id="btnAdd" class="btn btn-primary mt-3">
+            Thêm vào lớp
+        </button>
+
     </form>
 
 </div>
-
 <script>
-// ======================
-// Hàm bỏ dấu tiếng Việt
-// ======================
+// ======== Bỏ dấu tiếng Việt ==========
 function removeAccent(str) {
     return str.normalize("NFD")
               .replace(/[\u0300-\u036f]/g, "")
@@ -77,71 +82,136 @@ function removeAccent(str) {
               .toLowerCase();
 }
 
-// ======================
-// Dữ liệu học viên từ backend (render server-side)
-// ======================
+// ======== DỮ LIỆU TỪ BACKEND ==========
 const HOC_VIEN = [
     {% for hv in ds_hv %}
     {
         id: {{ hv.HV_ID }},
         name: "{{ hv.HoTen }}",
         phone: "{{ hv.DienThoai }}",
-        name_no_accent: removeAccent(`{{ hv.HoTen }}`)
+        no_accent: removeAccent(`{{ hv.HoTen }}`)
     },
     {% endfor %}
 ];
 
+let selected = [];   // chứa danh sách ID đã chọn
 
-// ======================
-// Gợi ý tìm kiếm
-// ======================
 const input = document.getElementById("searchInput");
 const box = document.getElementById("suggestionBox");
-const selected = document.getElementById("selectedHV");
-const hvID = document.getElementById("hvID");
+const area = document.getElementById("selectedArea");
+const hvIDs = document.getElementById("hvIDs");
 
+// ======== TÌM KIẾM REALTIME ==========
 input.addEventListener("input", function() {
-    let keyword = input.value.trim().toLowerCase();
-    let keyword_no_accent = removeAccent(keyword);
 
-    if (keyword === "") {
+    let keyword = input.value.trim().toLowerCase();
+    let no_accent = removeAccent(keyword);
+
+    if (!keyword) {
         box.style.display = "none";
         return;
     }
 
-    // Lọc theo tên có dấu / không dấu / phone
     let result = HOC_VIEN.filter(hv =>
         hv.name.toLowerCase().includes(keyword) ||
-        hv.name_no_accent.includes(keyword_no_accent) ||
+        hv.no_accent.includes(no_accent) ||
         hv.phone.includes(keyword)
     );
 
-    // Render danh sách gợi ý
     let html = "";
     result.forEach(hv => {
-        html += `
-            <div class="suggestion-item" onclick="chooseHV(${hv.id}, '${hv.name}', '${hv.phone}')">
-                <b>${hv.name}</b> — <span class="text-muted">${hv.phone}</span>
-            </div>
-        `;
+        if (!selected.includes(hv.id)) { // không gợi ý học viên đã chọn
+            html += `
+                <div class="suggestion-item"
+                     onclick="addHV(${hv.id}, '${hv.name}', '${hv.phone}')">
+                    <b>${hv.name}</b> — <span class="text-muted">${hv.phone}</span>
+                </div>
+            `;
+        }
     });
 
     box.innerHTML = html;
     box.style.display = html ? "block" : "none";
 });
 
-// ======================
-// Khi chọn học viên
-// ======================
-function chooseHV(id, name, phone) {
-    selected.style.display = "block";
-    selected.innerHTML = `<b>${name}</b> — ${phone}`;
-    hvID.value = id;
+// ======== THÊM HỌC VIÊN (MULTI SELECT) ==========
+function addHV(id, name, phone) {
+    if (!selected.includes(id)) selected.push(id);
 
+    renderSelected();
     box.style.display = "none";
-    input.value = name;
+    input.value = "";
 }
 
-</script>
+// ======== XÓA HỌC VIÊN KHỎI DANH SÁCH CHỌN ==========
+function removeHV(id) {
+    selected = selected.filter(x => x !== id);
+    renderSelected();
+}
 
+// ======== HIỂN THỊ CÁC CHIP ==========
+function renderSelected() {
+    let html = "";
+
+    selected.forEach(id => {
+        let hv = HOC_VIEN.find(x => x.id === id);
+        html += `
+            <div class="selected-chip">
+                ${hv.name} — ${hv.phone}
+                <span onclick="removeHV(${id})">✖</span>
+            </div>
+        `;
+    });
+
+    area.innerHTML = html;
+
+    // cập nhật hidden input
+    hvIDs.value = selected.join(",");
+}
+
+document.getElementById("btnAdd").addEventListener("click", function () {
+
+    if (selected.length === 0) {
+        Swal.fire("Chưa chọn học viên!", "Vui lòng chọn ít nhất 1 học viên.", "warning");
+        return;
+    }
+
+    Swal.fire({
+        title: "Xác nhận thêm?",
+        text: `Bạn muốn thêm ${selected.length} học viên vào lớp?`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Thêm",
+        cancelButtonText: "Hủy"
+    }).then(result => {
+        if (!result.isConfirmed) return;
+
+        fetch(`/api/lop/{{ lop_id }}/hocvien/them`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ hv_ids: selected })
+        })
+        .then(res => res.json())
+        .then(json => {
+            if (json.success) {
+                Swal.fire("Thành công!", "Đã thêm học viên.", "success");
+
+                // Xóa danh sách chọn
+                selected = [];
+                renderSelected();
+                input.value = "";
+
+                // Chuyển sang trang danh sách và highlight các HV_ID
+            const ids = json.added.join(",");
+            window.location.href = `/lop/{{ lop_id }}/hocvien?new=${ids}`;
+
+            } else {
+                Swal.fire("Lỗi!", "Không thể thêm học viên.", "error");
+            }
+        });
+    });
+});
+
+
+</script>
 {% endblock %}

@@ -64,9 +64,53 @@ body {
 /* ======================= */
 /* MÀU THEO CẤP ĐỘ */
 /* ======================= */
-.level-Starter { color: #2563eb; }
-.level-Mover   { color: #eab308; }
-.level-Flyer   { color: #16a34a; }
+.badge-level {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 13px;
+    border-radius: 6px;
+    color: #fff;
+    font-weight: 600;
+    margin-left: 5px;
+}
+
+/* ----- EARLY STEPS ----- */
+.badge-ear\.1,
+.badge-ear\.2,
+.badge-ear\.3 {
+    background: #f06292; /* Pink */
+}
+
+/* ----- BASIC LEVEL ----- */
+.badge-avp,
+.badge-bt1a,
+.badge-bt2a {
+    background: #546e7a; /* Steel blue */
+}
+
+/* ----- STARTER / MOVER / FLYER ----- */
+.badge-sta { background: #1e88e5; }   /* Blue */
+.badge-mov { background: #fb8c00; }   /* Orange */
+.badge-fly { background: #43a047; }   /* Green */
+
+/* ----- KET / PET ----- */
+.badge-ket { background: #e53935; }   /* Red */
+.badge-pet { background: #1e88e5; }   /* Dark blue */
+
+/* ----- IELTS & PRE-IELTS ----- */
+.badge-pre-ie,
+.badge-ielts1,
+.badge-ielts2,
+.badge-ielts3,
+.badge-ielts4,
+.badge-ielts5,
+.badge-ielts5\.5,
+.badge-ielts6,
+.badge-ielts6\.5,
+.badge-ielts7,
+.badge-ielts7\.5 {
+    background: #8e24aa; /* Purple */
+}
 
 /* ======================= */
 /* INFO DÒNG */
@@ -204,10 +248,12 @@ body {
 
             <div class="class-card">
 
-                <div class="class-title level-{{ lop.MaCD }}">
+                <div class="class-title">
                     {{ lop.MaCD }} – Lớp {{ lop.LOP_ID }}
+                    <span class="badge-level badge-{{ lop.MaCD|lower }}">{{ lop.MaCD }}</span>
                 </div>
 
+                
                 <div class="sub-info">
                     <i class="icon fa-regular fa-calendar"></i> {{ lop.Thu }}
                 </div>
@@ -229,7 +275,7 @@ body {
                             Danh sách học viên
                         </a>
                     <a href="/lop/chitiet/{{ lop.LOP_ID }}" class="btn btn-clean btn-clean-info">Chi tiết</a>
-                    <a href="/lop/sua/{{ lop.LOP_ID }}" class="btn btn-clean btn-clean-warning">Sửa</a>
+                    
                     <button class="btn btn-clean btn-clean-danger btn-delete"
                             data-url="/lop/xoa/{{ lop.LOP_ID }}">Xóa</button>
                 </div>

@@ -61,6 +61,60 @@ def api_xoa_hocvien(lop_id):
     except Exception as e:
         return jsonify({"success": False, "message": str(e)})
 
+@lop_api.route("/lop/<int:lop_id>/hocvien/them", methods=["POST"])
+def api_them_nhieu_hocvien(lop_id):
+    data = request.get_json()
+    hv_ids = data.get("hv_ids", [])
+
+    added = LopController.them_nhieu_hocvien(lop_id, hv_ids)
+
+    # Trả về danh sách học viên mới để render vào bảng
+    hv_list = LopController.hocvien_trong_lop(lop_id)
+
+    return jsonify({
+        "success": True,
+        "added": added,
+        "hocvien": hv_list
+    })
+@lop_api.route("/api/lop/<int:lop_id>/hocvien/danhsach")
+def api_ds_hocvien(lop_id):
+    ds = LopController.hocvien_trong_lop(lop_id)
+    return jsonify(ds)
+
+@lop_api.route("/lop/tao", methods=["POST"])
+def api_tao_lop():
+    data = request.get_json()
+
+    # Chuyển dd/mm/yyyy -> yyyy-mm-dd
+    ngay = data.get("NgayKhaiGiang")
+    d, m, y = ngay.split("/")
+    ngay_sql = f"{y}-{m}-{d}"
+
+    form = {
+        "TenLop": data.get("TenLop"),
+        "CAPDO_ID": data.get("CAPDO_ID"),
+        "COSO_ID": data.get("COSO_ID"),
+        "CA_ID": data.get("CA_ID"),
+        "GV_ID": data.get("GV_ID"),    # nếu có
+        "NgayKhaiGiang": ngay_sql,
+        "GhiChu": data.get("GhiChu")
+    }
+
+    lop_id = LopController.tao_lop(form)
+    lop_info = LopController.get_lop_info(lop_id)   # tự viết hàm lấy đủ thông tin
+
+    return jsonify({
+        "success": True,
+        "lop": lop_info
+    })
+
+@lop_api.route("/lop/xoa/<int:lop_id>", methods=["POST"])
+def lop_xoa_api(lop_id):
+    ok = LopController.xoa_lop(lop_id)
+    return jsonify({
+        "success": ok
+    })
+
 
 # ===== PAGE =====
 @lop_page.route("/lop")
@@ -89,16 +143,25 @@ def page_hocvien_trong_lop(lop_id):
                            lop_id=lop_id,
                            lop=lop_info)
 
-@lop_page.route("/lop/<int:lop_id>/them-hocvien", methods=["GET", "POST"])
+@lop_page.route("/lop/<int:lop_id>/them-hocvienchuacolop", methods=["GET", "POST"])
 def lop_them_hocvien(lop_id):
     if request.method == "POST":
         hv_id = request.form.get("hv_id")
         LopController.them_hoc_vien_vao_lop(hv_id, lop_id)
         return redirect(f"/lop/{lop_id}/hocvien?new={hv_id}")
-
-
     ds_hv = LopController.hocvien_chua_co_lop(lop_id)
     return render_template("lop/them_hocvien.html", ds_hv=ds_hv, lop_id=lop_id)
+
+@lop_page.route("/lop/<int:lop_id>/them-hocvien", methods=["POST"])
+def them_nhieu_hocvien(lop_id):
+    hv_ids_raw = request.form.get("hv_ids", "")
+    hv_ids = [int(x) for x in hv_ids_raw.split(",") if x.strip()]
+
+    added = LopController.them_nhieu_hocvien(lop_id, hv_ids)
+
+    # highlight học viên cuối cùng được thêm
+    last_id = added[-1] if added else None
+    return redirect(f"/lop/{lop_id}/hocvien?new={last_id}")
 
 @lop_page.route("/lop/<int:lop_id>/xoa-hocvien/<int:hv_id>")
 def lop_xoa_hocvien(lop_id, hv_id):

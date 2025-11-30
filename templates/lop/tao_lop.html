@@ -5,6 +5,34 @@ Tạo lớp học mới
 {% endblock %}
 
 {% block content %}
+<style>
+.class-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0px 3px 12px rgba(0,0,0,0.15);
+}
+
+.class-title {
+    font-weight: 700;
+    font-size: 17px;
+}
+
+.class-info {
+    color: #444;
+    margin-top: 3px;
+}
+
+.highlight-new {
+    animation: flash 0.5s ease-in-out 4;
+}
+
+@keyframes flash {
+    0% { background-color: #fff3b3; }
+    50% { background-color: #82c8ff; }
+    100% { background-color: #fff3b3; }
+}
+</style>
 
 <h3 class="text-primary mb-4">
     <i class="fa-solid fa-plus-circle"></i> Tạo lớp mới
@@ -68,11 +96,13 @@ Tạo lớp học mới
         </div>
 
     </div>
-    <button type="submit" class="btn btn-primary" onclick="taoTenLop()">
-    Tạo lớp
-</button>
+    <button type="button" id="btnTaoLop" class="btn btn-primary">Tạo lớp</button>
+
     <a href="/lop" class="btn btn-secondary">Quay lại</a>
 </form>
+<h4 class="mt-4">Lớp vừa tạo</h4>
+<div id="dsLopMoi" class="row mt-3"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
@@ -108,13 +138,63 @@ document.getElementById("formTaoLop").addEventListener("submit", function(e) {
 function taoTenLop() {
     const ca = document.querySelector("#selCa option:checked");
     const capdo = document.querySelector("#selCapDo option:checked");
-    const gv = document.querySelector("#selGV option:checked");
 
     const tenLop =
     `${ca.dataset.thu}_${capdo.dataset.macd}_${ca.dataset.gbd}-${ca.dataset.gkt}`;
 
 
     document.getElementById("TenLop").value = tenLop;
+}
+
+
+document.getElementById("btnTaoLop").addEventListener("click", function() {
+    taoTenLop();
+    let payload = {
+    TenLop: document.getElementById("TenLop").value,
+
+    CAPDO_ID: document.getElementById("selCapDo").value,
+    COSO_ID: document.querySelector("select[name='COSO_ID']").value,
+    CA_ID: document.getElementById("selCa").value,
+
+    NgayKhaiGiang: document.getElementById("NgayKhaiGiang").value,
+    GV_ID: null,
+    GhiChu: document.querySelector("input[name='GhiChu']").value
+};
+
+
+    fetch("/api/lop/tao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(json => {
+        if (!json.success) return;
+
+        Swal.fire("Thành công!", "Lớp đã được tạo", "success");
+
+        addNewClassCard(json.lop);
+    });
+});
+
+// Render card lớp mới
+function addNewClassCard(lop) {
+
+    let html = `
+    <div class="col-md-4 mb-3">
+        <div class="class-card highlight-new">
+            <div class="class-title">${lop.TenLop}</div>
+            <div class="class-info">Cấp độ: ${lop.MaCD || ""}</div>
+            <div class="class-info">Ngày KG: ${lop.NgayKhaiGiang}</div>
+        </div>
+    </div>
+    `;
+
+    document.getElementById("dsLopMoi").insertAdjacentHTML("afterbegin", html);
+
+    setTimeout(() => {
+        document.querySelector(".highlight-new")?.classList.remove("highlight-new");
+    }, 2000);
 }
 
 

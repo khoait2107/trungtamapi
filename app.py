@@ -9,7 +9,7 @@ from routes.diem_danh_route import diem_danh_page, diem_danh_api
 from routes.giao_vien_route import giaovien_api, giaovien_page
 from routes.hoc_phi_route import hoc_phi_api, hoc_phi_page
 from routes.banggia_hocphi_route import banggia_hocphi_page, banggia_hocphi_api
-
+from routes.dashboard_route import dashboard_page,dashboard_api
 app = Flask(__name__)
 init_app(app)
 
@@ -40,6 +40,9 @@ app.register_blueprint(hoc_phi_page)
 
 app.register_blueprint(banggia_hocphi_page)
 app.register_blueprint(banggia_hocphi_api, url_prefix="/api")
+
+app.register_blueprint(dashboard_page)
+app.register_blueprint(dashboard_api, url_prefix="/api")
 # =============================
 # 🚀 CHẠY SERVER
 # =============================

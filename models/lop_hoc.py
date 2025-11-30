@@ -86,7 +86,6 @@ class LopHoc:
             INSERT INTO DANG_KY_LOP (HV_ID, LOP_ID, NgayVaoHoc, TrangThai)
             VALUES (?, ?, DATE('now'), 'Dang hoc')
         """, (hv_id, lop_id))
-
         conn.commit()
 
     def remove_hocvien(lop_id, hv_id):
@@ -454,6 +453,14 @@ class LopHoc:
         cur.execute("SELECT COUNT(*) AS total FROM HOC_VIEN")
         return cur.fetchone()["total"]
 
-   
+    @staticmethod
+    def hocvien_ton_tai_trong_lop(lop_id, hv_id):
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT 1 FROM DANG_KY_LOP WHERE HV_ID = ? AND LOP_ID = ?
+        """, (hv_id, lop_id))
+        return cur.fetchone() is not None
+
 
 

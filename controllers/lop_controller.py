@@ -41,21 +41,7 @@ class LopController:
     
     @staticmethod
     def tao_lop(form):
-    
-        # Convert dd/mm/yyyy -> yyyy-mm-dd
-        ngay = form.get("NgayKhaiGiang")   # vd: 27/11/2025
-        d, m, y = ngay.split("/")
-        ngay_sql = f"{y}-{m}-{d}"
-
-        data = {
-            "TenLop": form.get("TenLop"),
-            "CAPDO_ID": form.get("CAPDO_ID"),
-            "COSO_ID": form.get("COSO_ID"),
-            "CA_ID": form.get("CA_ID"),
-            "NgayKhaiGiang": ngay_sql,   # dùng yyyy-mm-dd
-            "GhiChu": form.get("GhiChu"),
-        }
-        return LopHoc.insert(data)
+        return LopHoc.insert(form)
 
 
     @staticmethod
@@ -103,6 +89,17 @@ class LopController:
     @staticmethod
     def ds_hocvien_trong_lop(lop_id):
         return LopHoc.get_hocvien(lop_id)
+    
+    @staticmethod
+    def them_nhieu_hocvien(lop_id, hv_ids):
+        added_ids = []
+        for hv_id in hv_ids:
+            if LopHoc.hocvien_ton_tai_trong_lop(lop_id, hv_id):
+                continue  # bỏ qua nếu đã có
+            LopHoc.insert_hocvien(hv_id,lop_id)
+            added_ids.append(hv_id)
+        return added_ids
+
 
 
 

@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+{% block content %}
+
+    <div class="max-w-7xl mx-auto p-4">
+
+        <!-- TITLE -->
+        <h1 class="text-2xl font-bold mb-4">Dashboard tổng quan</h1>
+
+        <!-- ================================ -->
+        <!-- 1) THỐNG KÊ NHANH -->
+        <!-- ================================ -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+            <div class="bg-white shadow rounded-xl p-4">
+                <div class="text-gray-500 text-sm">Học viên</div>
+                <div class="text-2xl font-bold">{{ stats.tong_hocvien }}</div>
+            </div>
+
+            <div class="bg-white shadow rounded-xl p-4">
+                <div class="text-gray-500 text-sm">Giáo viên</div>
+                <div class="text-2xl font-bold">{{ stats.tong_giaovien }}</div>
+            </div>
+
+            <div class="bg-white shadow rounded-xl p-4">
+                <div class="text-gray-500 text-sm">Lớp hoạt động</div>
+                <div class="text-2xl font-bold">{{ stats.lop_hoat_dong }}</div>
+            </div>
+
+            <div class="bg-white shadow rounded-xl p-4">
+                <div class="text-gray-500 text-sm">Tỉ lệ điểm danh</div>
+                <div class="text-2xl font-bold">{{ stats.tile_dd }}%</div>
+            </div>
+
+        </div>
+
+        <!-- ================================ -->
+        <!-- 2) BIỂU ĐỒ HỌC VIÊN THEO CẤP ĐỘ -->
+        <!-- ================================ -->
+        <div class="bg-white p-4 rounded-xl shadow mt-6">
+            <h3 class="font-bold mb-3">Số lượng học viên theo cấp độ</h3>
+            <canvas id="chartCapDo" height="120"></canvas>
+        </div>
+
+        <script>
+        let labels = {{ capdo.labels|safe }};
+        let dataSet = {{ capdo.values|safe }};
+
+        new Chart(document.getElementById("chartCapDo"), {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: dataSet,
+                    backgroundColor: ["#1e88e5","#fb8c00","#43a047","#8e24aa","#ec4899","#546e7a"]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } }
+            }
+        });
+        </script>
+
+
+        <!-- ================================ -->
+        <!-- 3) LỊCH HỌC TRONG TUẦN -->
+        <!-- ================================ -->
+        <div class="bg-white p-4 rounded-xl shadow mt-6">
+            <h3 class="font-bold mb-3">Lịch học trong tuần</h3>
+
+            <div class="grid grid-cols-7 gap-2 text-center">
+                {% for item in lich_tuan %}
+                <div class="p-3 rounded-lg bg-blue-50">
+                    <div class="font-semibold">{{ item.thu }}</div>
+                    <div class="text-2xl font-bold">{{ item.so_buoi }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ================================ -->
+        <!-- 4) TOP GIÁO VIÊN -->
+        <!-- ================================ -->
+        <div class="bg-white p-4 rounded-xl shadow mt-6">
+            <h3 class="font-bold mb-3">Top giáo viên trong tháng</h3>
+
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="border-b">
+                        <th class="py-2">Giáo viên</th>
+                        <th class="py-2">Số buổi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for gv in top_gv %}
+                    <tr class="border-b">
+                        <td class="py-2">{{ gv.TenGV }}</td>
+                        <td class="py-2 font-bold">{{ gv.SoBuoi }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+{% endblock %}

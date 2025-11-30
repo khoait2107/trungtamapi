@@ -1,0 +1,147 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<style>
+.search-box {
+    border: 1px solid #d0d7e5;
+    padding: 12px;
+    font-size: 15px;
+    border-radius: 10px;
+}
+
+.suggestion-box {
+    border: 1px solid #cdd6e3;
+    border-radius: 10px;
+    background: white;
+    position: absolute;
+    width: 100%;
+    max-height: 250px;
+    overflow-y: auto;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+}
+
+.suggestion-item {
+    padding: 10px 15px;
+    border-bottom: 1px solid #f1f1f1;
+    cursor: pointer;
+}
+.suggestion-item:hover {
+    background: #e8f1ff;
+}
+
+.selected-box {
+    border: 1px solid #2f66ff;
+    background: #e2eaff;
+    padding: 12px;
+    border-radius: 10px;
+}
+</style>
+
+<div class="container mt-4">
+
+    <h3 class="mb-3">Thêm học viên vào lớp {{ lop_id }}</h3>
+
+    <form method="post">
+
+        <!-- Ô tìm kiếm -->
+        <label>Tìm học viên:</label>
+        <div style="position: relative;">
+            <input type="text"
+                   id="searchInput"
+                   class="form-control search-box"
+                   placeholder="Nhập tên không dấu / có dấu hoặc số điện thoại...">
+
+            <div id="suggestionBox" class="suggestion-box" style="display:none;"></div>
+        </div>
+
+        <!-- Hiển thị học viên đã chọn -->
+        <div id="selectedHV" class="selected-box mt-3" style="display:none;"></div>
+
+        <!-- Input hidden để gửi HV_ID -->
+        <input type="hidden" name="hv_id" id="hvID" required>
+
+        <button class="btn btn-primary mt-3">Thêm vào lớp</button>
+    </form>
+
+</div>
+
+<script>
+// ======================
+// Hàm bỏ dấu tiếng Việt
+// ======================
+function removeAccent(str) {
+    return str.normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/đ/g, "d").replace(/Đ/g, "D")
+              .toLowerCase();
+}
+
+// ======================
+// Dữ liệu học viên từ backend (render server-side)
+// ======================
+const HOC_VIEN = [
+    {% for hv in ds_hv %}
+    {
+        id: {{ hv.HV_ID }},
+        name: "{{ hv.HoTen }}",
+        phone: "{{ hv.DienThoai }}",
+        name_no_accent: removeAccent(`{{ hv.HoTen }}`)
+    },
+    {% endfor %}
+];
+
+
+// ======================
+// Gợi ý tìm kiếm
+// ======================
+const input = document.getElementById("searchInput");
+const box = document.getElementById("suggestionBox");
+const selected = document.getElementById("selectedHV");
+const hvID = document.getElementById("hvID");
+
+input.addEventListener("input", function() {
+    let keyword = input.value.trim().toLowerCase();
+    let keyword_no_accent = removeAccent(keyword);
+
+    if (keyword === "") {
+        box.style.display = "none";
+        return;
+    }
+
+    // Lọc theo tên có dấu / không dấu / phone
+    let result = HOC_VIEN.filter(hv =>
+        hv.name.toLowerCase().includes(keyword) ||
+        hv.name_no_accent.includes(keyword_no_accent) ||
+        hv.phone.includes(keyword)
+    );
+
+    // Render danh sách gợi ý
+    let html = "";
+    result.forEach(hv => {
+        html += `
+            <div class="suggestion-item" onclick="chooseHV(${hv.id}, '${hv.name}', '${hv.phone}')">
+                <b>${hv.name}</b> — <span class="text-muted">${hv.phone}</span>
+            </div>
+        `;
+    });
+
+    box.innerHTML = html;
+    box.style.display = html ? "block" : "none";
+});
+
+// ======================
+// Khi chọn học viên
+// ======================
+function chooseHV(id, name, phone) {
+    selected.style.display = "block";
+    selected.innerHTML = `<b>${name}</b> — ${phone}`;
+    hvID.value = id;
+
+    box.style.display = "none";
+    input.value = name;
+}
+
+</script>
+
+{% endblock %}

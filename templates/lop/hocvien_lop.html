@@ -31,9 +31,33 @@
     }
 }
 
+    .highlight-flash {
+        animation: flashBlink 0.8s ease-in-out 4;
+        background: #cfe8ff !important;
+        font-weight: bold;
+    }
+
+    @keyframes flashBlink {
+        0% { background: #fff2b3; }
+        50% { background: #4da3ff; }
+        100% { background: #fff2b3; }
+    }
+
+.highlight-flash {
+    animation: flashBlink 0.8s ease-in-out 4;
+    background-color: #cfe8ff !important;
+}
+
+@keyframes flashBlink {
+    0% { background-color: #fff2b3; }
+    50% { background-color: #4da3ff; }
+    100% { background-color: #fff2b3; }
+}
+
+
 </style>
 <div class="container mt-4">
-   <a href="/lop/{{ lop_id }}/them-hocvien" class="btn btn-success mb-3">
+   <a href="/lop/{{ lop_id }}/them-hocvienchuacolop" class="btn btn-success mb-3">
         ➕ Thêm học viên vào lớp
         </a>
     <h3 class="text-primary mb-3">
@@ -88,75 +112,117 @@
 </div>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-    const params = new URLSearchParams(window.location.search);
-    const newHV = params.get("new");
+const params = new URLSearchParams(window.location.search);
+const newIDs = params.get("new");
 
-    if (newHV) {
-        const row = document.querySelector(`[data-hv-id="${newHV}"]`);
+if (newIDs) {
+    const arr = newIDs.split(",").map(id => id.trim()).filter(id => id);
+
+    arr.forEach(id => {
+        const row = document.querySelector(`tr[data-hv-id="${id}"]`);
+        console.log("Highlight row:", id, row);  // DEBUG
 
         if (row) {
-            // Thêm hiệu ứng highlight
-            row.classList.add("highlight-new");
+            row.classList.add("highlight-flash");
 
-            // Scroll vào giữa bảng
-            row.scrollIntoView({ behavior: "smooth", block: "center" });
-
-            // Sau 4 giây, nhẹ nhàng trả về màu cũ
             setTimeout(() => {
-                row.style.transition = "background-color 1.5s ease, box-shadow 1.5s ease";
-                row.style.backgroundColor = "";
-                row.style.boxShadow = "";
+                row.classList.remove("highlight-flash");
             }, 4000);
         }
-    }
+    });
+}
+
 });
-
-
 
 document.querySelectorAll(".btn-delete").forEach(btn => {
     btn.addEventListener("click", function () {
-        let hv_id = this.dataset.hvid;
 
         Swal.fire({
-            title: "Xóa học viên?",
-            text: "Bạn chắc chắn muốn xóa học viên này khỏi lớp?",
+            title: "Xóa lớp?",
+            text: "Bạn chắc chắn muốn xóa lớp này?",
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#d33",
+            confirmButtonColor: "#dc2626",
             cancelButtonColor: "#3085d6",
             confirmButtonText: "Xóa",
             cancelButtonText: "Hủy"
         }).then(result => {
-            if (result.isConfirmed) {
 
-                fetch("/api/lop/{{ lop_id }}/hocvien/xoa", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ hv_id: hv_id })
-                })
-                .then(res => res.json())
-                .then(json => {
-                    if (json.success) {
+            if (!result.isConfirmed) return;
 
-                        // Xóa dòng mềm (fade out)
-                        const row = document.querySelector(`tr[data-hv-id="${hv_id}"]`);
-                        row.style.transition = "0.5s";
-                        row.style.opacity = "0";
+            fetch(this.dataset.url, {
+                method: "POST",
+            })
+            .then(res => res.json())
+            .then(json => {
 
-                        setTimeout(() => {
-                            row.remove();
-                        }, 500);
+                if (!json.success) {
+                    Swal.fire("Lỗi!", json.message || "Không thể xóa.", "error");
+                    return;
+                }
 
-                        Swal.fire("Đã xóa!", "Học viên đã được xóa khỏi lớp.", "success");
+                // Card lớp chứa nút delete
+                const card = this.closest(".lop-item");
 
-                    } else {
-                        Swal.fire("Lỗi!", json.message || "Không thể xóa.", "error");
-                    }
-                });
-            }
+                // Fade-out hiệu ứng mượt
+                card.style.transition = "0.5s";
+                card.style.opacity = "0";
+                card.style.transform = "scale(0.95)";
+
+                setTimeout(() => {
+                    card.remove();
+                }, 500);
+
+                Swal.fire("Đã xóa!", "Lớp đã được xóa thành công.", "success");
+            });
         });
+
     });
 });
+
+
+function refreshDanhSach() {
+    fetch(`/api/lop/{{ lop_id }}/hocvien/danhsach`)
+        .then(res => res.json())
+        .then(json => {
+            let tbody = document.querySelector("#tblHocVien tbody");
+            tbody.innerHTML = "";
+
+            json.forEach(hv => {
+                let tr = document.createElement("tr");
+                tr.setAttribute("data-hv-id", hv.HV_ID);
+                tr.innerHTML = `
+                    <td>${hv.HV_ID}</td>
+                    <td>${hv.HoTen}</td>
+                    <td>${hv.GioiTinh}</td>
+                    <td>${hv.DienThoai}</td>
+                    <td>${hv.NgayVaoHoc}</td>
+                    <td>${hv.TrangThai}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm btn-delete" data-hvid="${hv.HV_ID}">
+                            Xóa
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                // Highlight flash
+                tr.classList.add("highlight-new");
+                setTimeout(() => tr.classList.remove("highlight-new"), 2500);
+            });
+
+            bindDeleteButtons();
+        });
+}
+
+// Nhận tín hiệu từ trang thêm học viên
+window.addEventListener("storage", (e) => {
+    if (e.key === "update_hocvien_lop") {
+        refreshDanhSach();
+    }
+});
+
+
 </script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
