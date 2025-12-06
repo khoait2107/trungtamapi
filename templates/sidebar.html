@@ -44,8 +44,8 @@
             <i class="fa-solid fa-user-check"></i> Học viên chưa xếp lớp
         </a>
 
-        <a href="/hocvien-nghi"
-           class="{% if '/hocvien-nghi' in request.path %}active{% endif %}">
+        <a href="/hocvien/import"
+           class="{% if '/hocvien/import' in request.path %}active{% endif %}">
             <i class="fa-solid fa-bed"></i> Import dữ liệu
         </a>
     </div>
@@ -69,11 +69,6 @@
             <i class="fa-solid fa-plus"></i> Tạo lớp mới
         </a>
 
-        <a href="/lop/hocvien"
-           class="{% if '/lop/hocvien' in request.path %}active{% endif %}">
-            <i class="fa-solid fa-users-line"></i> Học viên trong lớp
-        </a>
-
         <a href="/giaovien/thay-gv"
         class="{% if '/giaovien/thay-gv' in request.path %}active{% endif %}">
             <i class="fa-solid fa-arrows-rotate"></i> Thay giáo viên
@@ -94,7 +89,10 @@
            class="{% if request.path == '/giaovien' %}active{% endif %}">
             <i class="fa-solid fa-user-tie"></i> Danh sách giáo viên
         </a>
-
+         <a href="/giaovien/them"
+           class="{% if request.path == '/giaovien/add' %}active{% endif %}">
+            <i class="fa-solid fa-user-tie"></i> Thêm giáo viên
+        </a>
         <a href="/giaovien/lichday"
            class="{% if '/giaovien/lichday' in request.path %}active{% endif %}">
             <i class="fa-solid fa-calendar-days"></i> Lịch dạy
@@ -159,9 +157,9 @@
             <i class="fa-solid fa-cash-register"></i> Đóng học phí
         </a>
 
-        <a href="/hocphi/lichsu"
-           class="{% if '/hocphi/lichsu' in request.path %}active{% endif %}">
-            <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử học phí
+        <a href="/bien-lai"
+           class="{% if '/bien-lai' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left"></i> Quản lý biên lai
         </a>
 
         <a href="/banggiahocphi"
@@ -234,8 +232,8 @@
             <i class="fa-solid fa-building"></i> Cơ sở
         </a>
 
-        <a href="/caidat/nguoidung"
-           class="{% if '/caidat/nguoidung' in request.path %}active{% endif %}">
+        <a href="/phan-quyen"
+           class="{% if '/phan-quyen' in request.path %}active{% endif %}">
             <i class="fa-solid fa-users-gear"></i> Người dùng & phân quyền
         </a>
     </div>

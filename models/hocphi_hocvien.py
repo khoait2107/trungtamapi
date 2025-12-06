@@ -20,6 +20,34 @@ class HocPhiHocVien:
 
         cols = [c[0] for c in cur.description]
         return dict(zip(cols, row))
+    @staticmethod
+    def get_ngay_bat_dau_ket_thuc(hv_id, lop_id):
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT 
+                MIN(NgayBatDau) AS NgayBatDau,
+                MAX(NgayKetThuc) AS NgayKetThuc
+            FROM HOCPHI_HOCVIEN
+            WHERE HV_ID = ? AND LOP_ID = ?
+        """, (hv_id, lop_id))
+
+        row = cur.fetchone()
+        if row:
+            return row["NgayBatDau"], row["NgayKetThuc"]
+        return None, None
+
+    @staticmethod
+    def get_last_end_date(hv_id, lop_id):
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT MAX(NgayKetThuc) AS LastEnd
+            FROM HOCPHI_HOCVIEN
+            WHERE HV_ID = ? AND LOP_ID = ?
+        """, (hv_id, lop_id))
+        row = cur.fetchone()
+        return row["LastEnd"] if row else None
 
     @staticmethod
     def create(data):

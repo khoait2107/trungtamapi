@@ -128,10 +128,16 @@
                 <div class="col-md-3">
                     <label>Ghi chú</label>
                     <input id="txtGhiChu" class="form-control">
-                    <input type="text" id="hvId">
-                    <input type="text" id="lopId">
+                    <input type="hidden" id="hvId">
+                    <input type="hidden" id="lopId">
 
                 </div>
+                <div class="row mb-3 mt-2">
+                <div class="col-md-3 d-flex align-items-center">
+                    <input type="checkbox" id="chkTuChonNgay" class="form-check-input me-2" onchange="toggleNgayBatDau()">
+                    <label for="chkTuChonNgay" class="form-check-label">Tự chọn ngày tính học phí</label>
+                </div>
+</div>
 
             </div>
 

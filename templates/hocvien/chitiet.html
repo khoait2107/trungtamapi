@@ -68,6 +68,8 @@
                     <div class="info-item"><i class="fa-solid fa-location-dot"></i> {{ hv.DiaChi }}</div>
                     <div class="info-item"><i class="fa-regular fa-calendar"></i> Ngày sinh: {{ hv.NgaySinh }}</div>
                     <div class="info-item"><i class="fa-solid fa-tag"></i> Giảm giá: {{ hv.CheDoGiamGia }}</div>
+                    <div class="info-item"><i class="fa-solid fa-arrows-rotate"></i> Trường chính quy: {{ hv.Truong }}</div>
+                    <div class="info-item"><i class="fa-solid fa-list"></i> Lớp chính quy: {{ hv.LopChinhQuy }}</div>
                     <div class="info-item"><i class="fa-solid fa-circle-info"></i> Trạng thái: {{ hv.TrangThai }}</div>
                 </div>
 
@@ -97,6 +99,14 @@
                                 <div class="info-item">
                                     <i class="fa-solid fa-user"></i> 
                                     Giáo viên: {{ item.GiaoVien }}
+                                </div>
+                                <div class="info-item">
+                                    <i class="fa-solid fa-calendar-days"></i> 
+                                    Số buổi học/tuần: {{ item.SoBuoi }}
+                                </div>
+                                 <div class="info-item">
+                                    <i class="fa-solid fa-house"></i> 
+                                    Cơ sở: {{ item.TenCoSo }}
                                 </div>
                             </div>
                         {% endfor %}

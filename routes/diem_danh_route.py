@@ -10,6 +10,7 @@ from openpyxl.utils import get_column_letter
 from flask import send_file
 import io
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from datetime import date
 
 diem_danh_api = Blueprint("diem_danh_api", __name__)
 diem_danh_page= Blueprint("diem_danh_page",__name__)
@@ -76,7 +77,8 @@ def page_diem_danh_loc():
         ds_buoi=ds_buoi,
         dd=dd_map,
         from_date=from_date,
-        to_date=to_date
+        to_date=to_date,
+        current_date = date.today().strftime("%Y-%m-%d")
     )
 
 @diem_danh_page.route("/diem-danh/export-excel")

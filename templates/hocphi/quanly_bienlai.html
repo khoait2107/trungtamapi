@@ -1,0 +1,360 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h3 class="text-primary mb-3">
+    <i class="fa-solid fa-receipt"></i> Quản lý biên lai học phí
+</h3>
+
+<div class="card">
+    <div class="card-body">
+
+        <table class="table table-bordered table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th>Học viên</th>
+                    <th>Lớp</th>
+                    <th>Số tuần</th>
+                    <th>Số buổi tuần</th>
+                    <th>Ngày đóng</th>
+                    <th>Đơn giá buổi</th>
+                    <th>Thành tiền</th>
+                    <th>Ghi chú</th>
+                    <th>Trạng thái</th>
+                    <th style="width: 120px;">Hành động</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for b in ds %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ b.HoTen }}</td>
+                    <td>{{ b.TenLop }}</td>
+                    <td>{{ b.SoTuan }}</td>
+                    <td>{{ b.SoBuoiTuan }}</td>
+                    <td>{{ b.NgayDong }}</td>
+                    <td>{{ "{:,.0f}".format(b.DonGiaBuoi | float) }} đ</td>
+                    <td>{{ "{:,.0f}".format(b.TongTien | float) }} đ</td>
+                    <td>{{ b.GhiChu or "" }}</td>
+
+                    <td>
+                        {% if b.TrangThai == "ChuaSuDung" %}
+                            <span class="badge bg-warning text-dark">Chưa sử dụng</span>
+                        {% elif b.TrangThai == "DaSuDung" %}
+                            <span class="badge bg-success">Đã sử dụng</span>
+                        {% elif b.TrangThai == "Huy" %}
+                            <span class="badge bg-danger">Đã hủy</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Khác</span>
+                        {% endif %}
+                    </td>
+
+                                <td class="text-center">
+
+                <div class="d-flex flex-column gap-1">
+
+                    <a class="btn btn-info btn-sm w-100" href="/bien-lai/{{ b.HP_ID }}">
+                        <i class="fa-solid fa-print"></i> In
+                    </a>
+
+                    {% if b.TrangThai == 'ChuaSuDung' %}
+                    
+                    <button class="btn btn-warning btn-sm w-100" onclick="tinhHocPhi({{ b.HP_ID }})">
+                        <i class="fa-solid fa-calculator"></i> Tính học phí
+                    </button>
+
+                    <button class="btn btn-danger btn-sm w-100" onclick="huyBienLai({{ b.HP_ID }})">
+                        <i class="fa-solid fa-ban"></i> Hủy
+                    </button>
+
+                    {% endif %}
+
+                </div>
+
+            </td>
+
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+        <!-- POPUP 1: THÔNG TIN HỌC VIÊN / BIÊN LAI -->
+<div class="modal fade" id="modalTinhHocPhi" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+
+      <div class="modal-header bg-light border-0 rounded-top-4">
+        <h5 class="modal-title">
+          <i class="fa-solid fa-circle-info text-primary"></i>
+          &nbsp;Thông tin học viên & biên lai
+        </h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Khung thông tin sẽ được JS fill vào -->
+        <div id="hocvienInfo"></div>
+
+      </div>
+
+      <div class="modal-footer bg-light border-0 rounded-bottom-4">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          Đóng
+        </button>
+        <button class="btn btn-primary" onclick="hienGiaHan()">
+          Tiếp tục &nbsp;<i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- POPUP 2: KẾT QUẢ / KHUNG GIA HẠN -->
+<div class="modal fade" id="modalKetQua" tabindex="-1">
+  <div class="modal-dialog modal-md modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+
+      <div class="modal-header bg-light border-0 rounded-top-4">
+        <h5 class="modal-title">
+          <i class="fa-solid fa-calculator text-success"></i>
+          &nbsp;Kết quả gia hạn học phí
+        </h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Khung kết quả sẽ được JS fill vào -->
+        <div id="ketquaInfo"></div>
+
+      </div>
+
+      <div class="modal-footer bg-light border-0 rounded-bottom-4">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          Đóng
+        </button>
+        <button class="btn btn-success" onclick="xacNhanGiaHan()">
+          Gia hạn &nbsp;<i class="fa-solid fa-check"></i>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+</div>
+<script>
+function huyBienLai(id) {
+    Swal.fire({
+        title: "Hủy biên lai?",
+        html: `
+            <p>Vui lòng nhập lý do hủy:</p>
+            <textarea id="lydo" class="form-control" rows="3"></textarea>
+        `,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Xác nhận hủy",
+        cancelButtonText: "Thoát",
+        preConfirm: () => {
+            const lyDo = document.getElementById("lydo").value.trim();
+            if (!lyDo) {
+                Swal.showValidationMessage("Vui lòng nhập lý do trước!");
+                return false;
+            }
+            return lyDo;
+        }
+    }).then(result => {
+        if (result.isConfirmed) {
+            fetch(`/api/hocphi/huy/${id}`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({LyDoHuy: result.value})
+            })
+            .then(res => res.json())
+            .then(data => {
+                Swal.fire("Thành công!", data.message, "success")
+                    .then(() => location.reload());
+            })
+            .catch(err => {
+                Swal.fire("Lỗi!", "Không thể hủy. Vui lòng thử lại!", "error");
+            });
+        }
+    });
+}
+
+let currentBienLai = null;
+let currentData = null;
+
+function tinhHocPhi(hp_id) {
+    currentBienLai = hp_id;
+
+    fetch(`/api/hocphi/thongtin/${hp_id}`)
+        .then(res => res.json())
+        .then(data => {
+            currentData = data;
+
+            // Khung thông tin học viên + biên lai (dùng table để các dòng thẳng hàng)
+            let html = `
+                <div class="card border-0 shadow-sm rounded-3 mb-3">
+                    <div class="card-body p-3">
+
+                        <h6 class="text-primary fw-semibold mb-3">
+                            <i class="fa-solid fa-user-graduate"></i> Thông tin học viên
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-sm mb-2">
+                                    <tbody>
+                                        <tr>
+                                            <th class="text-muted" style="width:40%;">Họ tên</th>
+                                            <td class="fw-semibold">${data.HoTen}</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="text-muted">Lớp</th>
+                                            <td>${data.TenLop}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="col-md-6">
+                                <table class="table table-sm mb-2">
+                                    <tbody>
+                                        <tr>
+                                            <th class="text-muted" style="width:50%;">Số tuần</th>
+                                            <td>${data.SoTuan}</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="text-muted">Buổi / tuần</th>
+                                            <td>${data.SoBuoiMotTuan}</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="text-muted">Tổng buổi</th>
+                                            <td>${data.TongBuoi}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <hr class="my-2">
+
+                        <h6 class="text-success fw-semibold mb-2">
+                            <i class="fa-solid fa-list-check"></i> Tình trạng buổi học
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-sm mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <th class="text-muted" style="width:60%;">Số buổi đang có</th>
+                                            <td class="fw-semibold text-primary">${data.SoBuoiCo}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-sm mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <th class="text-muted" style="width:60%;">Số buổi đang nợ</th>
+                                            <td class="fw-semibold text-danger">${data.SoBuoiNo}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+
+            document.getElementById("hocvienInfo").innerHTML = html;
+
+            new bootstrap.Modal(document.getElementById("modalTinhHocPhi")).show();
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById("hocvienInfo").innerHTML =
+                '<div class="alert alert-danger">Lỗi tải dữ liệu học phí.</div>';
+            new bootstrap.Modal(document.getElementById("modalTinhHocPhi")).show();
+        });
+}
+
+
+function hienGiaHan() {
+    const d = currentData;
+    if (!d) return;
+
+    let html = `
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-3">
+
+                <h6 class="text-success fw-semibold mb-3">
+                    <i class="fa-solid fa-calendar-check"></i> Thông tin gia hạn
+                </h6>
+
+                <table class="table table-sm mb-2">
+                    <tbody>
+                        <tr>
+                            <th class="text-muted" style="width:45%;">Ngày bắt đầu</th>
+                            <td class="fw-semibold">${d.NgayBatDau}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Ngày kết thúc</th>
+                            <td class="fw-semibold">${d.NgayKetThuc}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <hr class="my-2">
+
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr>
+                            <th class="text-muted" style="width:45%;">Số buổi đang có</th>
+                            <td class="fw-semibold text-primary">${d.SoBuoiCo}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Số buổi đang nợ</th>
+                            <td class="fw-semibold text-danger">${d.SoBuoiNo}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    `;
+
+    document.getElementById("ketquaInfo").innerHTML = html;
+
+    // Ẩn popup 1 nếu muốn cho gọn
+    const modal1El = document.getElementById("modalTinhHocPhi");
+    const modal1 = bootstrap.Modal.getInstance(modal1El);
+    if (modal1) modal1.hide();
+
+    new bootstrap.Modal(document.getElementById("modalKetQua")).show();
+}
+
+
+
+function xacNhanGiaHan() {
+    fetch(`/api/hocphi/sudung/${currentBienLai}`, { method: "POST" })
+        .then(res => res.json())
+        .then(data => {
+            Swal.fire("Thành công!", data.message, "success")
+                .then(() => location.reload());
+        });
+}
+
+
+</script>
+
+{% endblock %}

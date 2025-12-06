@@ -5,7 +5,10 @@ class LopController:
 
     @staticmethod
     def list_lop():
-        return LopHoc.get_all()
+        ds= LopHoc.get_all()
+        for lop in ds:
+            lop["SiSo"] = LopHoc.get_siso(lop["LOP_ID"])
+        return ds
 
     @staticmethod
     def get_lop(lop_id):
@@ -82,6 +85,15 @@ class LopController:
     @staticmethod
     def dem_hocvien():
         return LopHoc.dem_hoc_vien()
+    @staticmethod
+    def danh_sach_siso_lop():
+        ds = LopHoc.get_all()
+
+        for lop in ds:
+            lop["SiSo"] = LopHoc.get_siso(lop["LOP_ID"])
+
+        return ds
+
 
     @staticmethod
     def danh_sach_gv():

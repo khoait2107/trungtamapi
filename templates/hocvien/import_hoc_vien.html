@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-3">📥 Import Học Viên</h3>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <div class="mb-3">
+                <label class="form-label">Chọn file Excel (.xlsx)</label>
+                <input type="file" id="excelFile" class="form-control" accept=".xlsx">
+                <div class="form-text">
+                    File Excel cần có hàng tiêu đề với các cột:
+                    <code>HoTen, GioiTinh, NgaySinh, DiaChi, DienThoai, Truong, LopChinhQuy, NgayBatDau, CheDoGiamGia, TrangThai</code>
+                </div>
+            </div>
+
+            <div class="mb-3 text-end">
+                <button id="btnPreview" class="btn btn-secondary">
+                    Xem trước dữ liệu
+                </button>
+                <button id="btnImport" class="btn btn-success ms-2">
+                    Import vào hệ thống
+                </button>
+            </div>
+
+            <hr>
+
+            <h5>Kết quả xem trước</h5>
+            <div class="table-responsive" style="max-height: 400px; overflow-y:auto;">
+                <table class="table table-bordered table-sm" id="previewTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- SheetJS để đọc Excel trên trình duyệt -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<script>
+    let importedRows = [];
+
+    // Xem trước dữ liệu
+    $("#btnPreview").click(function() {
+        const fileInput = $("#excelFile")[0];
+        if (!fileInput.files.length) {
+            Swal.fire("Thiếu file", "Vui lòng chọn file Excel!", "warning");
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+            // json dạng mảng mảng: [ [col1, col2,...], [row1col1,...], ...]
+            const json = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+            if (json.length === 0) {
+                Swal.fire("Lỗi", "File không có dữ liệu!", "error");
+                return;
+            }
+
+            const headers = json[0];
+            const tbody = $("#previewTable tbody");
+            const thead = $("#previewTable thead");
+            tbody.empty();
+            thead.empty();
+
+            // header
+            let headerRow = "<tr>";
+            headers.forEach(h => headerRow += `<th>${h}</th>`);
+            headerRow += "</tr>";
+            thead.append(headerRow);
+
+            importedRows = [];
+
+            // body
+            for (let i = 1; i < json.length; i++) {
+                const row = json[i];
+                if (row.every(v => v === null || v === "" || typeof v === "undefined")) continue;
+
+                let tr = "<tr>";
+                row.forEach(col => tr += `<td>${col ?? ""}</td>`);
+                tr += "</tr>";
+                tbody.append(tr);
+
+                importedRows.push(row);
+            }
+
+            Swal.fire("OK", `Đã đọc ${importedRows.length} dòng dữ liệu.`, "success");
+        };
+
+        reader.readAsArrayBuffer(file);
+    });
+
+    // Gửi file lên backend để import
+    $("#btnImport").click(function() {
+        const fileInput = $("#excelFile")[0];
+        if (!fileInput.files.length) {
+            Swal.fire("Thiếu file", "Vui lòng chọn file Excel!", "warning");
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const formData = new FormData();
+        formData.append("file", file);
+
+        Swal.fire({
+            title: "Đang import...",
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        $.ajax({
+            url: "/api/hocvien/import",
+            type: "POST",
+            data: formData,
+            contentType: false,
+            processData: false,
+            success: function(res) {
+                Swal.close();
+
+                if (res.status === "success") {
+                    Swal.fire("Thành công", `Đã import ${res.created} học viên.`, "success");
+                } else if (res.status === "partial") {
+                    Swal.fire({
+                        title: "Import một phần",
+                        icon: "warning",
+                        html: `
+                            <p>Đã import thành công ${res.created} dòng.</p>
+                            <pre style="text-align:left; max-height:200px; overflow-y:auto;">${(res.errors || []).join("\n")}</pre>
+                        `
+                    });
+                } else {
+                    Swal.fire({
+                        title: "Lỗi import",
+                        icon: "error",
+                        html: `<pre style="text-align:left;">${(res.errors || [res.message]).join("\n")}</pre>`
+                    });
+                }
+            },
+            error: function(err) {
+                Swal.close();
+                Swal.fire("Lỗi", "Không thể import dữ liệu!", "error");
+                console.error(err);
+            }
+        });
+    });
+</script>
+{% endblock %}

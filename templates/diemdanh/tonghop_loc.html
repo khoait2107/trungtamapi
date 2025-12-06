@@ -26,14 +26,21 @@
 
             <!-- Từ ngày -->
             <div class="col-md-3">
-                <label class="form-label">Từ ngày</label>
-                <input type="date" id="fromDate" class="form-control" value="{{ from_date }}">
+                <label class="form-label" >Từ ngày</label>
+                <input 
+                type="date" 
+                id="fromDate" 
+                class="form-control"
+                value="{{ from_date or current_date }}"
+
+>
+
             </div>
 
             <!-- Đến ngày -->
             <div class="col-md-3">
                 <label class="form-label">Đến ngày</label>
-                <input type="date" id="toDate" class="form-control" value="{{ to_date }}">
+                <input type="date" id="toDate" class="form-control" value="{{ to_date or current_date }}">
             </div>
                 <div class="col-md-2 d-flex align-items-end">
     <div class="d-flex w-100 gap-2">
@@ -122,6 +129,7 @@
 {% endif %}
 
 <script>
+    
 document.getElementById("btnFilter").onclick = function() {
     const lop = document.getElementById("lopSelect").value;
     const from = document.getElementById("fromDate").value;

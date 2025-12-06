@@ -1,0 +1,128 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h3 class="text-primary mb-4">
+    <i class="fa-solid fa-user-shield"></i> Phân quyền theo chức danh
+</h3>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+
+        <!-- CHỌN CHỨC DANH -->
+        <div class="mb-4">
+            <label class="form-label fw-bold">Chọn chức danh</label>
+            <select class="form-select" id="roleSelect">
+                <option value="">-- Chọn chức danh --</option>
+                {% for role in roles %}
+                    <option value="{{ role.Role_ID }}">{{ role.TenChucDanh }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- DANH SÁCH CHỨC NĂNG -->
+        <div id="permissionsArea" style="display:none;">
+            <hr>
+            <h5 class="mb-3">
+                <i class="fa-solid fa-list-check"></i> Chọn quyền cho chức danh:
+                <span id="roleName" class="text-primary fw-bold"></span>
+            </h5>
+
+            <form id="permissionForm">
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 40%;">Tên chức năng</th>
+                                <th style="width: 20%;">Nhóm</th>
+                                <th style="width: 10%;" class="text-center">Cho phép</th>
+                            </tr>
+                        </thead>
+                        <tbody id="featuresList">
+                            <!-- Render bằng JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-end mt-3">
+                    <button type="button" class="btn btn-success" onclick="savePermissions()">
+                        <i class="fa-solid fa-floppy-disk"></i> Lưu phân quyền
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.getElementById("roleSelect").onchange = function () {
+    const roleId = this.value;
+
+    if (!roleId) {
+        document.getElementById("permissionsArea").style.display = "none";
+        return;
+    }
+
+    fetch(`/api/roles/${roleId}/permissions`)
+        .then(res => res.json())
+        .then(data => {
+            console.log("Permissions:", data);
+            renderPermissions(data);
+        })
+        .catch(err => console.error("API ERROR:", err));
+};
+
+function renderPermissions(data) {
+    const features = data.features;
+    const assigned = data.assigned.map(x => Number(x)); // chuyển về number
+
+    document.getElementById("permissionsArea").style.display = "block";
+    document.getElementById("roleName").innerText = data.role.TenChucDanh;
+
+    let html = "";
+
+    features.forEach(f => {
+        const fid = Number(f.Feature_ID);
+
+        html += `
+            <tr>
+                <td>${f.TenChucNang}</td>
+                <td>${f.Nhom}</td>
+                <td class="text-center">
+                    <input type="checkbox" class="perm-check" value="${fid}"
+                        ${assigned.includes(fid) ? "checked" : ""}>
+                </td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("featuresList").innerHTML = html;
+}
+function savePermissions() {
+    const roleId = document.getElementById("roleSelect").value;
+
+    const checked = Array.from(document.querySelectorAll(".perm-check:checked"))
+        .map(x => Number(x.value));
+
+    fetch(`/api/roles/${roleId}/permissions/save`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ features: checked })
+    })
+    .then(res => res.json())
+    .then(data => {
+        Swal.fire({
+            icon: "success",
+            title: "Thành công",
+            text: "Lưu phân quyền thành công!"
+        });
+    })
+    .catch(err => console.error("SAVE ERROR:", err));
+}
+
+</script>
+
+
+{% endblock %}

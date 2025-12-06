@@ -256,13 +256,42 @@ class LopHoc:
     def phan_cong_giao_vien(gv_id, lop_id):
         conn = get_db()
         cur = conn.cursor()
+
+        # 1. Lấy mã giáo viên (MaGV)
+        cur.execute("SELECT MaGV FROM GIAO_VIEN WHERE GV_ID = ?", (gv_id,))
+        row = cur.fetchone()
+        if not row:
+            return {"status": "error", "message": "Không tìm thấy giáo viên!"}
+
+        ma_gv = row["MaGV"]
+
+        # 2. Lấy TenLop hiện tại
+        cur.execute("SELECT TenLop FROM LOP_HOC WHERE LOP_ID = ?", (lop_id,))
+        row2 = cur.fetchone()
+        if not row2:
+            return {"status": "error", "message": "Không tìm thấy lớp học!"}
+
+        ten_lop_old = row2["TenLop"] or ""
+
+        # 3. Ghép MaGV vào TenLop
+        # Nếu TenLop đã có GV cũ → loại bỏ để tránh trùng
+        parts = ten_lop_old.split("_")
+        # Nếu phần cuối có dạng GVxx thì bỏ đi
+        if parts[-1].startswith("GV"):
+            parts = parts[:-1]
+
+        ten_lop_new = "_".join(parts) + f"_{ma_gv}"
+
+        # 4. Update LOP_HOC
         cur.execute("""
-            UPDATE LOP_HOC 
-            SET GV_ID = ?
+            UPDATE LOP_HOC
+            SET GV_ID = ?, TenLop = ?
             WHERE LOP_ID = ?
-        """, (gv_id, lop_id))
+        """, (gv_id, ten_lop_new, lop_id))
+
         conn.commit()
-        return True
+        return {"status": "success", "TenLop_moi": ten_lop_new}
+
 
     @staticmethod
     def thay_giao_vien(lop_id, gv_moi):
@@ -452,6 +481,19 @@ class LopHoc:
         cur = conn.cursor()
         cur.execute("SELECT COUNT(*) AS total FROM HOC_VIEN")
         return cur.fetchone()["total"]
+    @staticmethod
+    def get_siso(lop_id):
+        conn = get_db()
+        cur = conn.cursor()
+
+        cur.execute("""
+            SELECT COUNT(*)
+            FROM DANG_KY_LOP
+            WHERE LOP_ID = ? AND TrangThai = 'Dang hoc'
+        """, (lop_id,))
+
+        return cur.fetchone()[0]
+
 
     @staticmethod
     def hocvien_ton_tai_trong_lop(lop_id, hv_id):

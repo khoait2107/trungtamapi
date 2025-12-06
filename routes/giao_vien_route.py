@@ -40,12 +40,21 @@ def api_gv_kha_dung_theo_ca():
     data = GiaoVienController.giao_vien_kha_dung_theo_ca(ca_id)
     return {"status": "success", "data": data}
 
-
+#API: Thêm giáo viên
+@giaovien_api.route("/giaovien/add", methods=["POST"])
+def api_them_giaovien():
+    form = request.json
+    new_gv_id = GiaoVienController.create(form)
+    if new_gv_id:
+        return {"status": "success", "gv_id": new_gv_id}
+    else:
+        return {"status": "error", "message": "Thêm giáo viên thất bại"}
 ## PAGE ROUTES
 giaovien_page = Blueprint("giaovien_page", __name__)
-@giaovien_page.route("/giaovien")
+
+@giaovien_page.route("/giaovien/them")
 def giaovien_list_page():
-    return render_template("giaovien/giao_vien_list.html")
+    return render_template("giaovien/them_giao_vien.html")
 
 @giaovien_page.route("/giaovien/xoa/<int:gv_id>")
 def giaovien_delete(gv_id):

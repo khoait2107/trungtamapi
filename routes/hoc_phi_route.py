@@ -7,7 +7,9 @@ from controllers.hoc_vien_controller import HocVienController
 from controllers.lich_su_hoc_phi_controller import LichSuHocPhiController
 from controllers.lop_controller import LopController
 from controllers.cap_do_controller import CapDoController
-
+from utils.bienlai_utils import make_qr_base64
+from flask import current_app
+from utils.bienlai_utils import parse_bien_lai_code, generate_bien_lai_code
 # =========================
 #       API (JSON)
 # =========================
@@ -122,6 +124,30 @@ def api_dong_hoc_phi():
     HocPhiController.dong_hoc_phi(data)
     return {"status": "success", "message": "Thu học phí thành công!"}
 
+@hoc_phi_api.route("/hocphi/huy/<int:bien_lai_id>", methods=["POST"])
+def api_huy_bien_lai(bien_lai_id):
+    data = request.json
+    ly_do = data.get("LyDoHuy", "")
+    #user = session.get("username", "Unknown")
+
+    HocPhiController.huy_bien_lai(bien_lai_id, ly_do)
+
+    return {"status": "success", "message": "Hủy biên lai thành công!"}
+
+# =============================
+# API lấy thông tin tính học phí
+# =============================
+@hoc_phi_api.route("/hocphi/thongtin/<int:lsh_id>", methods=["GET"])
+def api_thong_tin_hoc_phi(lsh_id):
+    data = HocPhiController.get_thong_tin_tinh_hoc_phi(lsh_id)
+    return jsonify(data)
+# =============================
+# API xác nhận gia hạn - dùng biên lai
+# =============================
+@hoc_phi_api.route("/hocphi/sudung/<int:lsh_id>", methods=["POST"])
+def api_su_dung_bien_lai(lsh_id):
+    result = HocPhiController.use_bien_lai(lsh_id)
+    return jsonify(result)
 
 # =========================
 #       PAGE (HTML)
@@ -143,25 +169,6 @@ def page_hocphi_chitiet(hv_id, lop_id):
         hv=hv, lop=lop, hp=hp, lichsu=lich_su
     )
 
-
-# Trang biên lai
-@hoc_phi_page.route("/hocphi/bien_lai/<int:hp_id>")
-def xem_bien_lai(hp_id):
-    hp = LichSuHocPhiController.get_by_id(hp_id)
-    if not hp:
-        return "Không tìm thấy biên lai", 404
-
-    hv = HocVienController.get_by_id(hp["HV_ID"])
-    lop = LopController.get_lop(hp["LOP_ID"])
-    capdo = CapDoController.get_by_id(hp["CAPDO_ID"])
-
-    return render_template(
-        "hocphi/bien_lai.html",
-        hp=hp,
-        hv=hv,
-        lop=lop,
-        capdo=capdo,
-    )
 
 
 # Trang học viên sắp hết học phí
@@ -199,3 +206,54 @@ def page_hocphi_lich_hoc(hv_id, lop_id):
         hv=hv, lop=lop, lich=lich
     )
 
+@hoc_phi_page.route("/bien-lai")
+def quan_ly_bien_lai():
+    ds = HocPhiController.list_bien_lai()
+    return render_template("hocphi/quanly_bienlai.html", ds=ds)
+
+
+@hoc_phi_page.route("/bien-lai/<int:bl_id>")
+def xem_bien_lai(bl_id):
+    bien_lai = HocPhiController.get_bien_lai(bl_id)
+    if not bien_lai:
+        return "Không tìm thấy biên lai", 404
+
+  
+    qr_img = make_qr_base64(current_app, bien_lai["MaBienLai"])
+
+    return render_template("hocphi/bien_lai.html",
+                           b=bien_lai,
+                           qr_img=qr_img)
+    
+
+@hoc_phi_page.route("/kiem-tra-bien-lai")
+def kiem_tra_bien_lai():
+    code = request.args.get("code", "").strip()
+    bl_id, hash_part = parse_bien_lai_code(code)
+
+    if not bl_id:
+        return render_template("hocphi/kiemtra_bienlai.html",
+                               status="invalid",
+                               reason="Mã biên lai không hợp lệ")
+
+    bl = HocPhiController.get_bien_lai(bl_id)
+    if not bl:
+        return render_template("hocphi/kiemtra_bienlai.html",
+                               status="invalid",
+                               reason="Không tìm thấy biên lai trong hệ thống")
+
+    # Tự tính lại mã từ DB + SECRET để chống sửa tay
+    expected_code = generate_bien_lai_code(bl_id, bl["NgayDong"])
+    if expected_code != code:
+        return render_template("hocphi/kiemtra_bienlai.html",
+                               status="invalid",
+                               reason="Mã biên lai không trùng khớp (có thể bị sửa)")
+
+    if bl["TrangThai"] == "Huy":
+        return render_template("hocphi/kiemtra_bienlai.html",
+                               status="invalid",
+                               reason="Biên lai đã bị hủy")
+
+    return render_template("hocphi/kiemtra_bienlai.html",
+                           status="valid",
+                           bien_lai=bl)

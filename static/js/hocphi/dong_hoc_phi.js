@@ -40,7 +40,7 @@ async function searchHocVien() {
     state.ds_lop.forEach((lop, index) => {
     const opt = document.createElement("option");
     opt.value = lop.LOP_ID;
-    opt.textContent = `${lop.TenLop} (${lop.TenCapDo})`;
+    opt.textContent = `${lop.TenLop} (${lop.MaCD})`;
     opt.dataset.capdoId = lop.CAPDO_ID;
     opt.dataset.caId = lop.CA_ID;
 
@@ -175,9 +175,8 @@ async function tinhHocPhi() {
 document.getElementById("txtSoTuan").addEventListener("input", tinhHocPhi);
 
 // ========================
-// LƯU HỌC PHÍ
+// LƯU BIÊN LAI
 // ========================
-
 async function dongHocPhi() {
     const currentHv = document.getElementById("hvId").value;
     const currentLop = document.getElementById("lopId").value;

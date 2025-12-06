@@ -38,20 +38,27 @@ class HocVien:
            SELECT 
                 hv.HV_ID,
                 hv.HoTen,
+                hv.DienThoai,
+                hv.DiaChi,
+                hv.NgaySinh,
                 hv.CheDoGiamGia,
+                hv.LopChinhQuy,
+                hv.truong,
                 lh.LOP_ID,
                 ca.Thu,
                 ca.SoBuoi AS BuoiTrongTuan,
                 ca.GioBatDau,
                 ca.GioKetThuc,
                 gv.MaGV AS GiaoVien,
-                cd.MaCD
+                cd.MaCD,
+                cs.TenCoSo
             FROM HOC_VIEN hv
             LEFT JOIN DANG_KY_LOP dk   ON hv.HV_ID = dk.HV_ID
             LEFT JOIN LOP_HOC lh       ON dk.LOP_ID = lh.LOP_ID
             LEFT JOIN CA_HOC_CHUAN ca  ON lh.CA_ID = ca.CA_ID
             LEFT JOIN GIAO_VIEN gv     ON lh.GV_ID = gv.GV_ID
             LEFT JOIN CAP_DO cd        ON lh.CAPDO_ID = cd.CAPDO_ID
+            LEFT JOIN CO_SO cs         ON LH.COSO_ID = cs.COSO_ID
             ORDER BY hv.HV_ID DESC
         """
 
@@ -74,12 +81,15 @@ class HocVien:
                 ca.Thu,
                 ca.GioBatDau,
                 ca.GioKetThuc,
-                gv.MaGV AS GiaoVien
+                ca.SoBuoi,
+                gv.MaGV AS GiaoVien,
+                cs.TenCoSo
             FROM DANG_KY_LOP dk
             JOIN LOP_HOC lh ON dk.LOP_ID = lh.LOP_ID
             LEFT JOIN CAP_DO cd ON lh.CAPDO_ID = cd.CAPDO_ID
             LEFT JOIN CA_HOC_CHUAN ca ON lh.CA_ID = ca.CA_ID
             LEFT JOIN GIAO_VIEN gv ON lh.GV_ID = gv.GV_ID
+            LEFT JOIN CO_SO cs ON lh.COSO_ID = cs.COSO_ID
             WHERE dk.HV_ID = ?
             ORDER BY lh.LOP_ID DESC
         """
@@ -157,8 +167,8 @@ class HocVien:
         sql = """
             INSERT INTO HOC_VIEN 
             (HoTen, NgaySinh, GioiTinh, DienThoai, DiaChi, Truong, 
-             LopChinhQuy, CoSo, NgayBatDau, CheDoGiamGia, TinhTrang)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             LopChinhQuy,NgayBatDau, CheDoGiamGia, TrangThai)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
 
         params = (
@@ -169,10 +179,9 @@ class HocVien:
             data.get("DiaChi"),
             data.get("Truong"),
             data.get("LopChinhQuy"),
-            data.get("CoSo"),
             data.get("NgayBatDau"),
             data.get("CheDoGiamGia"),
-            data.get("TinhTrang")
+            data.get("TrangThai")
         )
 
         cur.execute(sql, params)

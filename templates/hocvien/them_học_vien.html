@@ -54,18 +54,7 @@
             <label class="form-label">Lớp chính quy</label>
             <input type="text" class="form-control" name="LopChinhQuy" placeholder="VD: 6A, 5/2, 8.1">
         </div>
-
-        <!-- Cơ sở -->
-        <div class="mb-3">
-            <label class="form-label">Cơ sở</label>
-            <select class="form-select" name="CoSo">
-                <option value="">-- Chọn cơ sở --</option>
-                <option value="1">Cơ sở 1</option>
-                <option value="2">Cơ sở 2</option>
-                <option value="3">Cơ sở 3</option>
-            </select>
-        </div>
-
+       
         <!-- Ngày bắt đầu -->
         <div class="mb-3">
             <label class="form-label">Ngày bắt đầu học (dd/mm/yyyy)</label>
@@ -76,15 +65,13 @@
         <div class="mb-3">
             <label class="form-label">Chế độ giảm giá</label>
             <select class="form-select" name="CheDoGiamGia">
-                <option value="">Không</option>
-                <option value="KM">Khuyến mãi</option>
-                <option value="ACB">Anh chị bạn</option>
-                <option value="DOT">Đóng theo đợt</option>
+                <option value="0">Không</option>
+                <option value="5">Anh chị bạn</option>
             </select>
         </div>
 
         <!-- Tình trạng -->
-        <input type="hidden" name="TinhTrang" value="Đang học">
+        <input type="hidden" name="TrangThai" value="Đang học">
 
         <div class="mt-4 d-flex gap-2">
             <button type="button" class="btn btn-primary" id="btnAdd">Thêm học viên</button>
@@ -107,8 +94,29 @@
 </style>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+    $("input[name='HoTen']").on("input", function () {
+    this.value = this.value.toUpperCase();
+});
+$("textarea[name='DiaChi']").on("input", function () {
+    let textarea = this;
+    let pos = textarea.selectionStart;        // nhớ vị trí con trỏ
+    let val = textarea.value;
+
+    // Viết hoa ký tự là chữ cái đứng sau đầu dòng hoặc sau khoảng trắng
+    let newVal = val.replace(/(^|\s)([a-zA-ZÀ-ỹ])/g, function(match, before, char) {
+        return before + char.toUpperCase();
+    });
+
+    if (newVal !== val) {
+        textarea.value = newVal;
+        // trả lại vị trí con trỏ (tránh bị nhảy về cuối)
+        textarea.setSelectionRange(pos, pos);
+    }
+});
+
+
 $("#btnAdd").click(function () {
     let data = {
         HoTen: $("input[name='HoTen']").val().trim(),
@@ -118,14 +126,17 @@ $("#btnAdd").click(function () {
         DiaChi: $("textarea[name='DiaChi']").val().trim(),
         Truong: $("input[name='Truong']").val().trim(),
         LopChinhQuy: $("input[name='LopChinhQuy']").val().trim(),
-        CoSo: $("select[name='CoSo']").val(),
         NgayBatDau: $("input[name='NgayBatDau']").val().trim(),
         CheDoGiamGia: $("select[name='CheDoGiamGia']").val(),
-        TinhTrang: $("input[name='TinhTrang']").val()
+        TrangThai: $("input[name='TrangThai']").val()
     };
 
     if (data.HoTen === "") {
-        showStatus("Vui lòng nhập họ tên!", "danger");
+        Swal.fire({
+            icon: "warning",
+            title: "Thiếu thông tin!",
+            text: "Vui lòng nhập họ tên."
+        });
         return;
     }
 
@@ -136,21 +147,33 @@ $("#btnAdd").click(function () {
         data: JSON.stringify(data),
         success: function (res) {
             if (res.status === "success") {
-                showStatus("Thêm học viên thành công!", "success");
+                Swal.fire({
+                    icon: "success",
+                    title: "Thành công!",
+                    text: "Thêm học viên thành công.",
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
                 $("#formHocVien")[0].reset();
             } else {
-                showStatus("Lỗi: " + res.message, "danger");
+                Swal.fire({
+                    icon: "error",
+                    title: "Lỗi!",
+                    text: res.message
+                });
             }
         },
         error: function () {
-            showStatus("Không kết nối được server!", "danger");
+            Swal.fire({
+                icon: "error",
+                title: "Không kết nối được server!",
+                text: "Vui lòng kiểm tra lại."
+            });
         }
     });
 });
 
-function showStatus(msg, type) {
-    $("#status").html(`<div class="alert alert-${type}">${msg}</div>`);
-}
 </script>
 
 {% endblock %}

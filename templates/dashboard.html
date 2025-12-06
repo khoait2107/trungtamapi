@@ -41,6 +41,55 @@ fetch("/api/lop")
 fetch("/api/diemdanh/today")
     .then(res => res.json())
     .then(data => document.getElementById("buoi_today").innerText = data.total);
+
+
+    let labels = {{ capdo.labels|safe }};
+    let dataSet = {{ capdo.values|safe }};
+
+new Chart(document.getElementById("chartCapDo"), {
+    type: "pie",
+    data: {
+        labels: labels,
+        datasets: [{
+            data: dataSet,
+            backgroundColor: [
+                "#1e88e5",
+                "#fb8c00",
+                "#43a047",
+                "#8e24aa",
+                "#ec4899",
+                "#546e7a",
+                "#00acc1",
+                "#f44336"
+            ],
+            borderWidth: 2,
+            borderColor: "#fff"
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: "bottom",
+                labels: {
+                    padding: 20,
+                    font: { size: 14 }
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(ctx) {
+                        let label = ctx.label || "";
+                        let value = ctx.raw || 0;
+                        return `${label}: ${value} học viên`;
+                    }
+                }
+            }
+        }
+    }
+});
+
+
 </script>
 
 {% endblock %}

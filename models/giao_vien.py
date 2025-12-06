@@ -30,6 +30,30 @@ class GiaoVien:
         conn.commit()
         return True
     @staticmethod
+    def create(form):
+        conn = get_db()
+        cur = conn.cursor()
+
+        sql = """
+            INSERT INTO GIAO_VIEN (MaGV, TenGV, GioiTinh, DienThoai, DiaChi, ChuyenMon, GhiChu, TrangThai)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """
+
+        params = (
+            form.get("MaGV"),
+            form.get("TenGV"),
+            form.get("GioiTinh"),
+            form.get("DienThoai"),
+            form.get("DiaChi"),
+            form.get("ChuyenMon"),
+            form.get("GhiChu"),
+            form.get("TrangThai")  # Mặc định trạng thái là 1 (hoạt động)
+        )
+
+        cur.execute(sql, params)
+        conn.commit()
+        return cur.lastrowid  # Trả về ID của giáo viên mới tạo
+    @staticmethod
     def update(gv_id, data):
         conn = get_db()
         cur = conn.cursor()

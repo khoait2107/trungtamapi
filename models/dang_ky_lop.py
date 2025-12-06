@@ -13,7 +13,7 @@ class DangKyLop:
             l.TenLop,
             l.CAPDO_ID,
             l.CA_ID,
-            cd.TenCapDo,
+            cd.MaCD,
             ca.SoBuoi,
             ca.TenCa
         FROM DANG_KY_LOP d

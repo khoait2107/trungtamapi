@@ -1,74 +1,159 @@
-{% extends "layout.html" %}
-{% block content %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Biên lai học phí</title>
 
 <style>
-.receipt {
-    max-width: 700px;
-    margin: auto;
-    background: white;
-    padding: 25px;
-    border: 1px solid #ddd;
-    border-radius: 10px;
+body {
+    font-family: "Times New Roman", serif;
+    margin: 30px;
 }
 
-.receipt h3 {
+.receipt {
+    border: 2px solid #000;
+    padding: 20px 30px;
+    width: 650px;
+    margin: auto;
+}
+
+.header {
     text-align: center;
-    font-weight: 700;
     margin-bottom: 20px;
 }
 
-.receipt table {
-    width: 100%;
-    font-size: 16px;
+.header h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: bold;
 }
 
-.receipt td {
-    padding: 6px 0;
+.header small {
+    font-size: 14px;
 }
 
-@media print {
-    #printBtn { display: none; }
-    body { background: white; }
+.line {
+    border-bottom: 1px dashed #000;
+    margin: 10px 0;
+}
+
+.info-table td {
+    padding: 5px 0;
+}
+
+.amount {
+    font-size: 20px;
+    font-weight: bold;
+    color: #d00;
+}
+
+.footer {
+    margin-top: 30px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.footer .sign {
+    text-align: center;
+    width: 45%;
 }
 </style>
 
+</head>
+<body>
+
+<div class="watermark-logo">
+    <img src="/static/logo.png">
+    <div>{{ b.MaBienLai }}</div>
+</div>
+
+<style>
+.watermark-logo {
+    position: fixed;
+    top: 35%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-20deg);
+    text-align: center;
+    opacity: 0.07;
+    z-index: 0;
+}
+.watermark-logo img {
+    width: 250px;
+    opacity: 0.12;
+}
+.watermark-logo div {
+    font-size: 40px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+</style>
+
+
 <div class="receipt">
 
-    <h3>PHIẾU THU HỌC PHÍ</h3>
+    <div class="header">
+            <h2>BIÊN LAI THU HỌC PHÍ</h2>
+            <small>Mã biên lai: {{ b.HP_ID }}</small><br>
+            <small>Ngày: {{ b.NgayDong }}</small>
+        </div>
 
-    <div class="card-body" style="font-size: 18px;">
+        <div style="position:absolute; top: 35px; right:40px;">
+            <img src="{{ qr_img }}" alt="QR" height="100px" width="100px" />
+        </div>
 
-        <p><b>Mã phiếu:</b> {{ hp.HP_ID }}</p>
-        <p><b>Ngày đóng:</b> {{ hp.NgayDong }}</p>
+    <div class="line"></div>
 
-        <p><b>Họ tên học viên:</b> {{ hv.HoTen }}</p>
+    <table class="info-table" width="100%">
+        <tr>
+            <td><b>Học viên:</b></td>
+            <td>{{ b.HoTen }}</td>
+        </tr>
+        <tr>
+            <td><b>Số điện thoại:</b></td>
+            <td>{{ b.DienThoai or "—" }}</td>
+        </tr>
+        <tr>
+            <td><b>Lớp:</b></td>
+            <td>{{ b.TenLop }}</td>
+        </tr>
+        <tr>
+            <td><b>Số tuần:</b></td>
+            <td>{{ b.SoTuan }}</td>
+        </tr>
+        <tr>
+            <td><b>Số buổi / tuần:</b></td>
+            <td>{{ b.SoBuoiTuan }}</td>
+        </tr>
+        <tr>
+            <td><b>Đơn giá / buổi:</b></td>
+            <td>{{ "{:,.0f}".format(b.DonGiaBuoi | float) }} đ</td>
+        </tr>
+    </table>
 
-        <p><b>Lớp:</b> {{ lop.TenLop }}</p>
+    <div class="line"></div>
 
-        <p><b>Cấp độ:</b> {{ capdo.MaCD }}</p>
+    <h3 style="text-align:right;" class="amount">
+        Tổng cộng: {{ "{:,.0f}".format(b.TongTien | float) }} đ
+    </h3>
 
-        <p><b>Số buổi / tuần:</b> {{ hp.SoBuoiTuan }}</p>
-        <p><b>Số tuần:</b> {{ hp.SoTuan }}</p>
+    <div class="line"></div>
 
-        <p><b>Tổng số buổi:</b> {{ hp.TongSoBuoi }}</p>
+    <div><b>Ghi chú:</b> {{ b.GhiChu or "Không có" }}</div>
 
-        <p><b>Chế độ giảm:</b> {{ hv.CheDoGiamGia }} %</p>
-
-        <p><b>Đơn giá / buổi:</b>
-            {{ "{:,.3f}".format(hp.DonGiaBuoi) }} VND
-        </p>
-
-        <p><b>Tổng tiền:</b>
-            {{ "{:,.0f}".format(hp.TongTien) }} VND
-        </p>
-
+    <div class="footer">
+        <div class="sign">
+            <b>Người nộp tiền</b><br><br><br>________________
+        </div>
+        <div class="sign">
+            <b>Người thu tiền</b><br><br><br>________________
+        </div>
     </div>
-    <br>
-
-    <button id="printBtn" class="btn btn-primary" onclick="window.print()">
-        🖨 In Phiếu Thu
-    </button>
 
 </div>
 
-{% endblock %}
+<script>
+    window.print();
+</script>
+
+</body>
+</html>

@@ -3,6 +3,7 @@ from flask import Blueprint, jsonify, render_template
 from flask import request,redirect
 from controllers.hoc_vien_controller import HocVienController
 
+
 # API JSON
 hoc_vien_api = Blueprint("hoc_vien_api", __name__)
 
@@ -57,6 +58,19 @@ def api_add_hocvien():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)})
+    
+@hoc_vien_api.route("/hocvien/import", methods=["POST"])
+def api_import_hocvien():
+    try:
+        file = request.files.get("file")
+        if not file:
+            return jsonify({"status": "error", "message": "Không tìm thấy file upload!"})
+
+        result = HocVienController.import_from_excel(file)
+        return jsonify(result)
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)})
 
 # PAGE HTML
 hocvien_page = Blueprint("hocvien_page", __name__)
@@ -68,6 +82,7 @@ def hocvien_list():
 # ➕ THÊM MỚI HỌC VIÊN
 @hocvien_page.route("/hocvien/them")
 def them_hoc_vien_page():
+    
     return render_template("hocvien/them_học_vien.html",title="Thêm mới học viên")
 
 # HIỂN THỊ TRANG CHI TIẾT HỌC VIÊN
@@ -119,4 +134,7 @@ def update_hocvien(hv_id):
 
     HocVienController.update(hv_id, form)
     return redirect(f"/hocvien/chitiet/{hv_id}")
-
+# ✅ TRANG IMPORT HỌC VIÊN
+@hocvien_page.route("/hocvien/import")
+def import_hocvien_page():
+    return render_template("hocvien/import_hoc_vien.html", title="Import học viên")

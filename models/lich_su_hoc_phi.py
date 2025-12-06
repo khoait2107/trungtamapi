@@ -1,5 +1,6 @@
 from config.database import get_db
 from datetime import date
+from utils.bienlai_utils import generate_bien_lai_code
 
 class LichSuHocPhi:
 
@@ -42,8 +43,20 @@ class LichSuHocPhi:
             don_gia_buoi, tong_tien, ghi_chu
         ))
 
+        bien_lai_id = cur.lastrowid  # ID tự tăng
+
+        # sinh mã biên lai chống giả
+        ma_bien_lai = generate_bien_lai_code(bien_lai_id, ngay_dong)
+
+        cur.execute("""
+            UPDATE LICHSU_HOCPHI
+            SET MaBienLai = ?
+            WHERE rowid = ?
+        """, (ma_bien_lai, bien_lai_id))
+
         conn.commit()
-        return cur.lastrowid
+        return bien_lai_id, ma_bien_lai
+    
     @staticmethod
     def get_by_id(hp_id):
         conn = get_db()
@@ -94,3 +107,62 @@ class LichSuHocPhi:
         cols = [c[0] for c in cur.description]
         return [dict(zip(cols, r)) for r in rows]
 
+    @staticmethod
+    def get_all_bien_lai():
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT L.*, HV.HoTen, LOP.TenLop
+            FROM LICHSU_HOCPHI L
+            LEFT JOIN HOC_VIEN HV ON HV.HV_ID = L.HV_ID
+            LEFT JOIN LOP_HOC LOP ON LOP.LOP_ID = L.LOP_ID
+            ORDER BY L.NgayDong DESC
+        """)
+        rows = cur.fetchall()
+
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, r)) for r in rows]
+    
+    @staticmethod
+    def get_by_id(lsh_id):
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT L.*, HV.HoTen, HV.DienThoai,
+                LOP.TenLop, ch.Thu, ch.GioBatDau, ch.GioKetThuc
+            FROM LICHSU_HOCPHI L
+            LEFT JOIN HOC_VIEN HV ON HV.HV_ID = L.HV_ID
+            LEFT JOIN LOP_HOC LOP ON LOP.LOP_ID = L.LOP_ID
+            LEFT JOIN CA_HOC_CHUAN ch ON ch.CA_ID = LOP.CA_ID        
+            WHERE L.HP_ID = ?
+        """, (lsh_id,))
+        
+        row = cur.fetchone()
+        if not row:
+            return None
+
+        cols = [c[0] for c in cur.description]
+        return dict(zip(cols, row))
+    @staticmethod
+    def cancel(bien_lai_id, ly_do):
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            UPDATE LICHSU_HOCPHI
+            SET TrangThai = 'Huy',
+                LyDoHuy = ?,
+                NgayHuy = DATETIME('now', 'localtime')
+            WHERE HP_ID = ?
+        """, (ly_do, bien_lai_id))
+        conn.commit()
+
+    @staticmethod
+    def update_status(lsh_id, status):
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            UPDATE LICHSU_HOCPHI
+            SET TrangThai = ?
+            WHERE HP_ID = ?
+        """, (status, lsh_id))
+        conn.commit()

@@ -33,10 +33,17 @@ class Dashboard:
         cur = conn.cursor()
 
         cur.execute("""
-            SELECT CAPDO.MaCD, COUNT(*)
-            FROM HOC_VIEN HV
-            JOIN CAPDO ON HV.CAPDO_ID = CAPDO.ID
-            GROUP BY CAPDO.MaCD
+            SELECT 
+    c.CAPDO_ID,
+    c.MaCD,
+    c.TenCapDo,
+    COUNT(l.LOP_ID) AS SoLuongLop
+FROM CAP_DO c
+LEFT JOIN LOP_HOC l 
+    ON l.CAPDO_ID = c.CAPDO_ID
+GROUP BY 
+    c.CAPDO_ID, c.MaCD, c.TenCapDo
+ORDER BY SoLuongLop DESC;
         """)
 
         rows = cur.fetchall()
@@ -52,18 +59,39 @@ class Dashboard:
         conn = get_db()
         cur = conn.cursor()
 
+        # Lấy tất cả buổi học + thứ của ca học
         cur.execute("""
-            SELECT Thu, COUNT(*) 
-            FROM BUOI_HOC 
-            GROUP BY Thu 
-            ORDER BY Thu
+            SELECT 
+                BH.Buoi_ID,
+                BH.LOP_ID,
+                CH.Thu
+            FROM BUOI_HOC BH
+            JOIN LOP_HOC LH ON LH.LOP_ID = BH.LOP_ID
+            JOIN CA_HOC_CHUAN CH ON CH.CA_ID = LH.CA_ID
         """)
 
-        data = []
-        for thu, so in cur.fetchall():
-            data.append({ "thu": thu, "so_buoi": so })
+        rows = cur.fetchall()
 
-        return data
+        # Biến đếm tổng
+        counter = {}
+
+        for row in rows:
+            thu_raw = row["Thu"]  # Ví dụ "2,4,6"
+
+            # Tách theo dấu phẩy
+            thu_list = [t.strip() for t in thu_raw.split(",")]
+
+            # Ghi nhận từng thứ
+            for thu in thu_list:
+                counter[thu] = counter.get(thu, 0) + 1
+
+        # Chuyển về dạng list để trả ra
+        result = []
+        for thu, so in sorted(counter.items()):
+            result.append({"thu": thu, "so_buoi": so})
+
+        return result
+
 
 
     @staticmethod
@@ -72,12 +100,14 @@ class Dashboard:
         cur = conn.cursor()
 
         cur.execute("""
-            SELECT GV.TenGV, COUNT(*) AS SoBuoi
-            FROM BUOI_HOC BH
-            JOIN GIAO_VIEN GV ON BH.GV_ID = GV.GV_ID
-            GROUP BY BH.GV_ID
-            ORDER BY SoBuoi DESC
-            LIMIT 5
+           SELECT GV.TenGV, COUNT(*) AS SoBuoi
+FROM BUOI_HOC BH
+JOIN LOP_HOC LH ON BH.LOP_ID = LH.LOP_ID
+JOIN GIAO_VIEN GV ON LH.GV_ID = GV.GV_ID
+GROUP BY GV.GV_ID
+ORDER BY SoBuoi DESC
+LIMIT 5;
+
         """)
 
         rows = cur.fetchall()

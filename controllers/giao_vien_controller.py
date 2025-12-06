@@ -19,6 +19,11 @@ class GiaoVienController:
         invalidate(f"giaovien_{gv_id}")
         return GiaoVien.delete(gv_id)
     @staticmethod
+    def create(form):
+        invalidate("giaovien_all")
+        return GiaoVien.create(form)
+    
+    @staticmethod
     def update(gv_id, data):
         from services.cache_service import invalidate
 

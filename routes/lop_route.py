@@ -130,7 +130,8 @@ def lop_danhsach():
         danh_sach_gv=danh_sach_gv,
         so_gv=so_gv,
         tong_hocvien=tong_hocvien,
-        capdo=capdo
+        capdo=capdo,
+
     )
 
 

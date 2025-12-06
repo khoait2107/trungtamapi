@@ -1,27 +1,61 @@
 from datetime import datetime, timedelta
 
 
+@staticmethod
 def tinh_ngay_ket_thuc(ngay_bat_dau, thu_hoc, tong_buoi):
     """
     ngay_bat_dau: 'YYYY-MM-DD'
-    thu_hoc: list[int]  ví dụ [2,4,6]
-    tong_buoi: tổng số buổi cần học
+    thu_hoc: list các thứ học trong tuần dạng [2,4,6] (2 = T2, 8 = CN, ... tùy bạn quy ước)
+    tong_buoi: số buổi cần học
     """
-    start = datetime.strptime(ngay_bat_dau, "%Y-%m-%d")
 
-    dem_buoi = 0
-    current = start
+    # Nếu không có buổi nào hoặc thu_hoc rỗng → trả luôn ngày bắt đầu
+    if not tong_buoi or tong_buoi <= 0:
+        return ngay_bat_dau
 
-    thu_set = set(thu_hoc)
+    # Ép kiểu an toàn
+    try:
+        start = datetime.strptime(ngay_bat_dau, "%Y-%m-%d")
+    except Exception:
+        # nếu ngày vào sai format → dùng hôm nay làm fallback
+        start = datetime.today()
 
-    while dem_buoi < tong_buoi:
-        if current.isoweekday() in thu_set:
-            dem_buoi += 1
-        current += timedelta(days=1)
+    # Nếu không có thông tin thứ học → giả định mỗi ngày học 1 buổi
+    if not thu_hoc:
+        end = start + timedelta(days=tong_buoi - 1)
+        return end.strftime("%Y-%m-%d")
 
-    # Sau vòng while, current đang là ngày SAU buổi cuối
-    ket_thuc = current - timedelta(days=1)
-    return ket_thuc.strftime("%Y-%m-%d")
+    # Ép thu_hoc về int, bỏ những giá trị lỗi
+    thu_clean = []
+    for t in thu_hoc:
+        try:
+            thu_clean.append(int(t))
+        except:
+            continue
+
+    if not thu_clean:
+        end = start + timedelta(days=tong_buoi - 1)
+        return end.strftime("%Y-%m-%d")
+
+    # Map sang weekday() của Python (0=Mon,...,6=Sun)
+    thu_py = [(t - 2) % 7 for t in thu_clean]
+
+    buoi_dem = 0
+    ngay = start
+
+    # Giới hạn số ngày lặp tối đa để tránh overflow (ví dụ: 10 năm)
+    max_loop_days = tong_buoi * 7 + 365  # dư dả
+
+    for _ in range(max_loop_days):
+        if ngay.weekday() in thu_py:
+            buoi_dem += 1
+            if buoi_dem == tong_buoi:
+                return ngay.strftime("%Y-%m-%d")
+        ngay += timedelta(days=1)
+
+    # fallback nếu lỡ có bug logic
+    return ngay.strftime("%Y-%m-%d")
+
 
 def tao_lich_hoc(ngay_bat_dau, thu_hoc, tong_buoi, buoi_da_hoc):
     """

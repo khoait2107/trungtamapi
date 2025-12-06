@@ -72,32 +72,43 @@ class HocPhiController:
 
         # Lấy lịch sử đóng học phí (các kỳ)
         lich_su = HocPhi.get_lich_su(hv_id, lop_id)
+        ngaybatdau, ngayketthuc = HocPhiHocVien.get_ngay_bat_dau_ket_thuc(hv_id, lop_id)
 
         # 1) Tổng buổi = tổng TongBuoi của tất cả kỳ đã đóng
         tong_buoi = 0
         if lich_su:
             for r in lich_su:
-                # tùy cột của bạn là TongBuoi hay TongSoBuoi
                 tong_buoi += int(r.get("TongBuoi") or r.get("TongSoBuoi") or 0)
 
-        # 2) Đã học = số dòng điểm danh của HV trong lớp đó
+        # 2) Đã học = số dòng điểm danh
         dd_rows = HocPhi.get_diem_danh(hv_id, lop_id)
         buoi_da_hoc = len(dd_rows) if dd_rows else 0
 
-        # 3) Còn lại
+        # ⭐ 3) BUỔI CÒN LẠI (BẠN ĐÃ BỎ QUÊN)
         buoi_con_lai = max(tong_buoi - buoi_da_hoc, 0)
 
-        # 4) Gói lại cho view dùng
+        # ⭐ 4) Số ngày còn lại của kỳ học phí
+        days_left = None
+        if ngayketthuc:
+            try:
+                dt_end = datetime.strptime(ngayketthuc, "%Y-%m-%d")
+                today = datetime.today()
+                days_left = (dt_end.date() - today).days
+            except:
+                days_left = None
+
+        # 5) Trả về view
         hp_view = {
-            "TongBuoi":   tong_buoi,
-            "BuoiDaHoc":  buoi_da_hoc,
+            "TongBuoi": tong_buoi,
+            "BuoiDaHoc": buoi_da_hoc,
             "BuoiConLai": buoi_con_lai,
-            # tạm thời để trống, sau mình sẽ map từ bảng khác nếu cần
-            "NgayBatDau": None,
-            "NgayKetThuc": None,
+            "NgayBatDau": ngaybatdau,
+            "NgayKetThuc": ngayketthuc,
+            "NgayConLai": days_left
         }
 
         return hv, lop, hp_view, lich_su
+
 
 
     @staticmethod
@@ -110,19 +121,22 @@ class HocPhiController:
 
     @staticmethod
     def add(hv_id, lop_id, data):
+        from datetime import datetime, timedelta, date
 
+        # ========= 1) LẤY INPUT =========
         so_tuan      = int(data.get("SoTuan") or 0)
         so_buoi_tuan = int(data.get("SoBuoiMotTuan") or 0)
         tong_buoi    = so_tuan * so_buoi_tuan
 
         don_gia_buoi = float(data.get("DonGiaBuoi") or 0)
-        tong_tien    = float(data.get("TongTien") or don_gia_buoi * tong_buoi)
+        tong_tien    = float(data.get("TongTien") or (don_gia_buoi * tong_buoi))
 
-        ngay_dong = data.get("NgayDong") or datetime.today().strftime("%Y-%m-%d")
+        ngay_dong = data.get("NgayDong") or date.today().strftime("%Y-%m-%d")
         ghi_chu   = data.get("GhiChu", "")
         capdo_id  = data.get("CapDoId")
+        thu_hoc   = data.get("ThuHoc", [])  # [2,4,6] hoặc []
 
-        # Lưu lịch sử
+        # ========= 2) LƯU LỊCH SỬ HỌC PHÍ =========
         LichSuHocPhi.add(
             hv_id, lop_id, capdo_id,
             ngay_dong,
@@ -131,50 +145,11 @@ class HocPhiController:
             ghi_chu
         )
 
-        # Lấy HOCPHI_HOCVIEN hiện tại
-        hp = HocPhiHocVien.get(hv_id, lop_id)
+        return {
+            "status": "success",
+            "message": "Đóng học phí thành công!",
+        }
 
-        # Tính ngày bắt đầu = ngày đóng
-        ngay_bat_dau = ngay_dong
-
-        # Tính ngày kết thúc
-        lop = LopHoc.get(lop_id)
-
-        thu_list = list(map(int, lop["Thu"].split(",")))
-        ngay_ket_thuc = tinh_ngay_ket_thuc(
-            ngay_bat_dau=ngay_bat_dau,
-            thu_hoc=thu_list,
-            tong_buoi=tong_buoi
-        )
-
-        if hp is None:
-            # Tạo mới FULL FIELD
-            HocPhiHocVien.create({
-                "HV_ID": hv_id,
-                "LOP_ID": lop_id,
-                "SoBuoiMotTuan": so_buoi_tuan,
-                "SoTuan": so_tuan,
-                "TongBuoi": tong_buoi,
-                "BuoiDaHoc": 0,
-                "BuoiConLai": tong_buoi,
-                "NgayDong": ngay_dong,
-                "NgayBatDau": ngay_bat_dau,
-                "NgayKetThuc": ngay_ket_thuc,
-                "GhiChu": ghi_chu
-            })
-        else:
-            # Cập nhật gia hạn
-            new_tong_buoi = hp["TongBuoi"] + tong_buoi
-            buoi_da_hoc   = hp["BuoiDaHoc"]
-            buoi_con_lai  = new_tong_buoi - buoi_da_hoc
-
-            HocPhiHocVien.update_after_extend(
-                hv_id, lop_id,
-                new_tong_buoi, buoi_da_hoc, buoi_con_lai,
-                ngay_bat_dau, ngay_ket_thuc
-            )
-
-        return {"status": "success", "message": "Gia hạn học phí thành công!"}
 
     @staticmethod
     def dong_hoc_phi(hv_id, lop_id, so_tuan, so_buoi_tuan, ngay_bat_dau, ghi_chu):
@@ -370,7 +345,7 @@ class HocPhiController:
         )
 
         # Lưu vào lịch sử học phí
-        LichSuHocPhi.add(
+        bien_lai_id, ma_bien_lai = LichSuHocPhi.add(
             hv_id, lop_id,
             lop["CAPDO_ID"],
             ngay_dong,
@@ -381,38 +356,14 @@ class HocPhiController:
             lop["DonGiaBuoi"] * tong_buoi_moi,
             ghi_chu
         )
-
-        # Kiểm tra học viên đã có record trong HOCPHI_HOCVIEN chưa
-        hp_current = HocPhiHocVien.get(hv_id, lop_id)
-
-        if not hp_current:
-            HocPhiHocVien.create({
-                "HV_ID": hv_id,
-                "LOP_ID": lop_id,
-                "SoBuoiMotTuan": so_buoi_tuan,
-                "SoTuan": so_tuan,
-                "TongBuoi": tong_buoi_moi,
-                "BuoiDaHoc": 0,
-                "BuoiConLai": tong_buoi_moi,
-                "NgayDong": ngay_dong,
-                "NgayBatDau": ngay_bat_dau,
-                "NgayKetThuc": ngay_ket_thuc,
-                "GhiChu": ghi_chu
-            })
-            return True
-
-        # Nếu đã có → gia hạn
-        tong_buoi_moi += hp_current["TongBuoi"]
-        buoi_da_hoc = hp_current["BuoiDaHoc"]
-        buoi_con_lai = tong_buoi_moi - buoi_da_hoc
-
-        HocPhiHocVien.update_after_extend(
-            hv_id, lop_id,
-            tong_buoi_moi, buoi_da_hoc, buoi_con_lai,
-            ngay_bat_dau, ngay_ket_thuc
-        )
-
-        return True
+        return {
+            "BienLaiId": bien_lai_id,
+            "MaBienLai": ma_bien_lai
+        }
+       
+    @staticmethod
+    def get_bien_lai(bl_id):
+        return LichSuHocPhi.get_by_id(bl_id)
 
     
     @staticmethod
@@ -454,3 +405,62 @@ class HocPhiController:
         )
 
         return hv, lop, lich
+    
+    @staticmethod
+    def list_bien_lai():
+        return LichSuHocPhi.get_all_bien_lai()
+    @staticmethod
+    def get_bien_lai(lsh_id):
+        return LichSuHocPhi.get_by_id(lsh_id)
+    @staticmethod
+    def huy_bien_lai(bien_lai_id, ly_do):
+        return LichSuHocPhi.cancel(bien_lai_id, ly_do)
+    
+    @staticmethod
+    def get_thong_tin_tinh_hoc_phi(lsh_id):
+        bien_lai = LichSuHocPhi.get_by_id(lsh_id)
+        if not bien_lai:
+            return {"error": "Biên lai không tồn tại"}
+
+        hv = HocVien.get(bien_lai["HV_ID"])
+        lop = LopHoc.get(bien_lai["LOP_ID"])
+        hp_hv = HocPhiHocVien.get(bien_lai["HV_ID"], bien_lai["LOP_ID"])
+
+        so_buoi_da_hoc = hp_hv["BuoiDaHoc"] if hp_hv else 0
+        tong_buoi_con_lai = hp_hv.get("BuoiConLai", 0) if hp_hv else 0
+
+        # 1) Ngày bắt đầu mới = Ngày kết thúc kỳ trước (nếu có) hoặc hôm nay
+        last_end = HocPhiHocVien.get_last_end_date(bien_lai["HV_ID"], bien_lai["LOP_ID"])
+        if last_end:
+            ngay_bat_dau = last_end
+        else:
+            ngay_bat_dau = datetime.today().strftime("%Y-%m-%d")
+
+        # 2) Tính ngày kết thúc (tạm ước tính: mỗi buổi ~ 1.3 ngày)
+        so_buoi = bien_lai["TongSoBuoi"]          # <-- dùng đúng tên cột
+        ngay_ket_thuc_dt = datetime.strptime(ngay_bat_dau, "%Y-%m-%d") + timedelta(days=so_buoi * 1.3)
+        ngay_ket_thuc = ngay_ket_thuc_dt.strftime("%Y-%m-%d")
+
+        return {
+            "HoTen": hv["HoTen"],
+            "TenLop": lop["TenLop"],
+            "SoTuan": bien_lai["SoTuan"],
+            "SoBuoiMotTuan": bien_lai["SoBuoiTuan"],
+            "TongBuoi": bien_lai["TongSoBuoi"],
+
+            "SoBuoiCo": tong_buoi_con_lai,
+            "SoBuoiNo": max(0, so_buoi_da_hoc - bien_lai["TongSoBuoi"]),
+
+            "NgayBatDau": ngay_bat_dau,
+            "NgayKetThuc": ngay_ket_thuc,
+        }
+    @staticmethod
+    def use_bien_lai(lsh_id):
+            bl = LichSuHocPhi.get_by_id(lsh_id)
+            if not bl:
+                return {"status": "error", "message": "Biên lai không tồn tại"}
+
+            # Cập nhật trạng thái
+            LichSuHocPhi.update_status(lsh_id, "DaSuDung")
+
+            return {"status": "success", "message": "Đã sử dụng biên lai thành công!"}

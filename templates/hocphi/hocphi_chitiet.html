@@ -107,14 +107,10 @@
 
     <div class="col-md-3">
         <label class="text-muted">Còn lại (ngày)</label>
-        {% if hp.NgayKetThuc %}
-            {% set today = dateutil.parser.parse(loop.current_date|string) if false else None %}
-            {% set days_left = ((hp.NgayKetThuc | todatetime) - (now() | todatetime)).days %}
-            <div class="fw-semibold">
-                {{ days_left }} ngày
-            </div>
+         {% if hp.NgayConLai is not none %}
+            <strong>{{ hp.NgayConLai }}</strong> ngày
         {% else %}
-            <div class="fw-semibold">—</div>
+            <strong>-</strong>
         {% endif %}
     </div>
 
@@ -126,9 +122,6 @@
     </div>
 </div>
 
-        <button class="btn btn-primary mt-3" onclick="openHocPhiModal()">
-            ➕ Gia hạn học phí
-        </button>
     </div>
 
     <!-- LỊCH SỬ ĐÓNG HỌC PHÍ -->
@@ -189,35 +182,5 @@
     </div>
 </div>
 
-<script>
-let modal;
-document.addEventListener("DOMContentLoaded", () => {
-    modal = new bootstrap.Modal(document.getElementById("hocphiModal"));
-});
-
-function openHocPhiModal() {
-    modal.show();
-}
-
-async function saveHocPhi() {
-    let data = {
-        SoTuan: document.getElementById("SoTuan").value,
-        SoBuoiMotTuan: document.getElementById("SoBuoiMotTuan").value,
-        GhiChu: document.getElementById("GhiChu").value,
-        NgayDong: new Date().toISOString().slice(0, 10)   // <-- thêm dòng này
-    };
-
-    let res = await fetch("/api/hocphi/them/{{ hv.HV_ID }}/{{ lop.LOP_ID }}", {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body: JSON.stringify(data)
-    });
-
-    let js = await res.json();
-    Swal.fire("Thành công!", js.message, "success").then(()=>{
-        location.reload();
-    });
-}
-</script>
 
 {% endblock %}

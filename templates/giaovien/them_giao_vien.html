@@ -1,0 +1,161 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<div class="container col-md-8 container-box">
+    <h3 class="mb-4 text-primary">
+        <i class="fa-solid fa-user-plus"></i> Thêm giáo viên mới
+    </h3>
+
+    <form id="formGV">
+
+        <!-- Mã giáo viên -->
+        <div class="mb-3">
+            <label class="form-label">Kí hiệu giáo viên *</label>
+            <input type="text" class="form-control" name="MaGV" required>
+        </div>
+
+        <!-- Tên giáo viên -->
+        <div class="mb-3">
+            <label class="form-label">Tên giáo viên *</label>
+            <input type="text" class="form-control" name="TenGV" required>
+        </div>
+
+        <!-- Giới tính -->
+        <div class="mb-3">
+            <label class="form-label">Giới tính</label>
+            <select class="form-select" name="GioiTinh">
+                <option value="">-- Chọn --</option>
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+            </select>
+        </div>
+
+        <!-- Điện thoại -->
+        <div class="mb-3">
+            <label class="form-label">Điện thoại</label>
+            <input type="text" class="form-control" name="DienThoai">
+        </div>
+
+        <!-- Địa chỉ -->
+        <div class="mb-3">
+            <label class="form-label">Địa chỉ</label>
+            <textarea class="form-control" name="DiaChi" rows="2"></textarea>
+        </div>
+
+        <!-- Chuyên môn -->
+        <div class="mb-3">
+            <label class="form-label">Chuyên môn</label>
+            <input type="text" class="form-control" name="ChuyenMon" placeholder="Ví dụ: Phát âm, Giao tiếp,…">
+        </div>
+
+        <!-- Ghi chú -->
+        <div class="mb-3">
+            <label class="form-label">Ghi chú</label>
+            <textarea class="form-control" name="GhiChu" rows="2"></textarea>
+        </div>
+
+        <!-- Trạng thái -->
+        <input type="hidden" name="TrangThai" value="Đang dạy">
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="button" class="btn btn-primary" id="btnAdd">Thêm giáo viên</button>
+            <button type="reset" class="btn btn-secondary">Xóa trắng</button>
+        </div>
+
+    </form>
+</div>
+
+<style>
+.container-box {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.07);
+}
+.form-label { font-weight: 600; }
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+// --- TÊN GIÁO VIÊN TỰ ĐỘNG VIẾT HOA ---
+$("input[name='TenGV']").on("input", function () {
+    this.value = this.value.toUpperCase();
+});
+
+// --- ĐỊA CHỈ: Viết hoa chữ cái đầu mỗi từ ---
+$("textarea[name='DiaChi']").on("input", function () {
+    let textarea = this;
+    let pos = textarea.selectionStart;
+    let val = textarea.value;
+
+    let newVal = val.replace(/(^|\s)([a-zA-ZÀ-ỹ])/g, function(match, before, char) {
+        return before + char.toUpperCase();
+    });
+
+    if (newVal !== val) {
+        textarea.value = newVal;
+        textarea.setSelectionRange(pos, pos);
+    }
+});
+
+// --- SUBMIT THEMMOI ---
+$("#btnAdd").click(function () {
+    let data = {
+        MaGV: $("input[name='MaGV']").val().trim(),
+        TenGV: $("input[name='TenGV']").val().trim(),
+        GioiTinh: $("select[name='GioiTinh']").val(),
+        DienThoai: $("input[name='DienThoai']").val().trim(),
+        DiaChi: $("textarea[name='DiaChi']").val().trim(),
+        ChuyenMon: $("input[name='ChuyenMon']").val().trim(),
+        GhiChu: $("textarea[name='GhiChu']").val().trim(),
+        TrangThai: $("input[name='TrangThai']").val()
+    };
+
+    if (data.TenGV === "" || data.MaGV === "") {
+        Swal.fire({
+            icon: "warning",
+            title: "Thiếu thông tin!",
+            text: "Vui lòng nhập đầy đủ Mã GV và Tên GV."
+        });
+        return;
+    }
+
+    $.ajax({
+        url: "/api/giaovien/add",
+        type: "POST",
+        contentType: "application/json",
+        data: JSON.stringify(data),
+        success: function (res) {
+            if (res.status === "success") {
+                Swal.fire({
+                    icon: "success",
+                    title: "Thành công!",
+                    text: "Thêm giáo viên thành công.",
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                $("#formGV")[0].reset();
+            } else {
+                Swal.fire({
+                    icon: "error",
+                    title: "Lỗi!",
+                    text: res.message
+                });
+            }
+        },
+        error: function () {
+            Swal.fire({
+                icon: "error",
+                title: "Không kết nối được server!",
+                text: "Vui lòng kiểm tra lại."
+            });
+        }
+    });
+});
+</script>
+
+{% endblock %}
